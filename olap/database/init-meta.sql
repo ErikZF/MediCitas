@@ -10,3 +10,26 @@ WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'airflow')\gexec
 
 SELECT 'CREATE DATABASE superset'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'superset')\gexec
+
+-- Pipeline run metrics, automatic recovery checkpoint, and non-overlapping execution lease
+CREATE TABLE IF NOT EXISTS public.etl_run (
+    run_id           TEXT PRIMARY KEY,
+    dag_id           TEXT NOT NULL,
+    mode             TEXT NOT NULL DEFAULT 'incremental',
+    batch_id         TEXT,
+    attempt_number   INT NOT NULL DEFAULT 1,
+    status           TEXT NOT NULL CHECK (status IN ('running', 'success', 'failed')),
+    started_at       TIMESTAMPTZ NOT NULL,
+    finished_at      TIMESTAMPTZ,
+    duration_seconds DOUBLE PRECISION,
+    window_after     BIGINT,
+    window_cut       BIGINT,
+    date_range_start TEXT,
+    date_range_end   TEXT,
+    rows_extracted   BIGINT NOT NULL DEFAULT 0,
+    rows_loaded      BIGINT NOT NULL DEFAULT 0,
+    error_message    TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_etl_run_status_started
+    ON public.etl_run (status, started_at DESC);
