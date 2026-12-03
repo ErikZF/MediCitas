@@ -1,18 +1,16 @@
 #!/usr/bin/env node
 /**
- * Live End-to-End SCD Type 2 verification:
- * 1. Applies database/updates/users/upgrade-professional-scd2-history.sql to db_users (idempotent).
- * 2. Books Appointment 1 for Dr. Laura Mora via live API (holding original specialties).
- * 3. Adds specialty 019a0000-0000-7000-8000-000000000203 to Dr. Mora in db_users.professional_specialty,
+ * Live End-to-End SCD Type 2 verification (uses default database/users/init.sql schema):
+ * 1. Books Appointment 1 for Dr. Laura Mora via live API (holding original specialties).
+ * 2. Adds specialty 019a0000-0000-7000-8000-000000000203 to Dr. Mora in db_users.professional_specialty,
  *    which fires trg_professional_specialty_scd2 to close v1 (valid_to = T1) and open v2 (valid_from = T1).
- * 4. Books Appointment 2 for Dr. Mora via live API (after T1).
- * 5. Triggers Airflow DAG medicitas_olap_pipeline.
- * 6. Verifies in Spark Warehouse that Appointment 1 preserves v1 (old specialties) and Appointment 2
+ * 3. Books Appointment 2 for Dr. Mora via live API (after T1).
+ * 4. Triggers Airflow DAG medicitas_olap_pipeline.
+ * 5. Verifies in Spark Warehouse that Appointment 1 preserves v1 (old specialties) and Appointment 2
  *    resolves to v2 (new specialties).
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -94,14 +92,6 @@ async function findFreeSlots(token, needed = 2) {
 }
 
 async function main() {
-  // 1. Apply SCD2 upgrade script idempotently to db_users
-  const upgradeSql = readFileSync(
-    new URL('../../../database/updates/users/upgrade-professional-scd2-history.sql', import.meta.url),
-    'utf8',
-  );
-  runDocker(['db_users', 'sh', '-c', 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'], upgradeSql);
-  console.log('Applied upgrade-professional-scd2-history.sql to db_users');
-
   // Ensure addedSpecialtyId is NOT present before booking Appointment 1
   runDocker([
     'db_users', 'sh', '-c',

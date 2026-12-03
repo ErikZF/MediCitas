@@ -422,6 +422,7 @@ CREATE TABLE IF NOT EXISTS public.professional_history (
     specialty_ids   UUID[]       NOT NULL,
     valid_from      TIMESTAMPTZ  NOT NULL,
     valid_to        TIMESTAMPTZ,
+    last_txid       BIGINT       NOT NULL DEFAULT pg_current_xact_id()::text::bigint,
     CHECK (valid_to IS NULL OR valid_to > valid_from)
 );
 
@@ -449,6 +450,7 @@ DECLARE
     v_specialty_ids UUID[];
     v_open          RECORD;
     v_now           TIMESTAMPTZ := clock_timestamp();
+    v_txid          BIGINT      := pg_current_xact_id()::text::bigint;
 BEGIN
     SELECT p.full_name, p.is_active
       INTO v_full_name, v_is_active
@@ -464,7 +466,7 @@ BEGIN
       FROM public.professional_specialty ps
      WHERE ps.clinic_id = p_clinic_id AND ps.professional_id = p_professional_id;
 
-    SELECT history_id, full_name, is_active, specialty_ids, valid_from
+    SELECT history_id, full_name, is_active, specialty_ids, valid_from, last_txid
       INTO v_open
       FROM public.professional_history
      WHERE clinic_id = p_clinic_id
@@ -472,11 +474,13 @@ BEGIN
        AND valid_to IS NULL
      FOR UPDATE;
 
+    -- Initial version starts at epoch so historical/seeded appointments created before the first change always match v1
     IF NOT FOUND THEN
         INSERT INTO public.professional_history (
-            clinic_id, professional_id, full_name, is_active, specialty_ids, valid_from, valid_to
+            clinic_id, professional_id, full_name, is_active, specialty_ids, valid_from, valid_to, last_txid
         ) VALUES (
-            p_clinic_id, p_professional_id, v_full_name, v_is_active, v_specialty_ids, v_now, NULL
+            p_clinic_id, p_professional_id, v_full_name, v_is_active, v_specialty_ids,
+            TIMESTAMPTZ '1970-01-01 00:00:00+00', NULL, v_txid
         );
         RETURN;
     END IF;
@@ -487,11 +491,15 @@ BEGIN
         RETURN;
     END IF;
 
-    IF v_now <= v_open.valid_from THEN
+    -- Coalesce multiple inserts/updates within the same transaction or initial empty-specialty bootstrap
+    IF v_open.last_txid = v_txid
+       OR v_now <= v_open.valid_from
+       OR (v_open.valid_from = TIMESTAMPTZ '1970-01-01 00:00:00+00' AND cardinality(v_open.specialty_ids) = 0) THEN
         UPDATE public.professional_history
            SET full_name = v_full_name,
                is_active = v_is_active,
-               specialty_ids = v_specialty_ids
+               specialty_ids = v_specialty_ids,
+               last_txid = v_txid
          WHERE history_id = v_open.history_id;
         RETURN;
     END IF;
@@ -501,9 +509,9 @@ BEGIN
      WHERE history_id = v_open.history_id;
 
     INSERT INTO public.professional_history (
-        clinic_id, professional_id, full_name, is_active, specialty_ids, valid_from, valid_to
+        clinic_id, professional_id, full_name, is_active, specialty_ids, valid_from, valid_to, last_txid
     ) VALUES (
-        p_clinic_id, p_professional_id, v_full_name, v_is_active, v_specialty_ids, v_now, NULL
+        p_clinic_id, p_professional_id, v_full_name, v_is_active, v_specialty_ids, v_now, NULL, v_txid
     );
 END;
 $$;
