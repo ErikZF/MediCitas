@@ -10,3 +10,8 @@ test-results/
 # Postman: version only safe examples, never a populated local environment.
 /postman/environments/*
 !/postman/environments/*.example.postman_environment.json
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
