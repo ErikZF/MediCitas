@@ -1,0 +1,3 @@
+clinic_id,scheduled_month,total_appointments,booked_count,attended_count,no_show_count,cancelled_count,rescheduled_count,effective_denominator,cancellation_rate,absence_rate
+c-cr,2026-11,7,2,2,1,1,1,6,0.166667,0.333333
+c-es,2026-12,1,0,1,0,0,0,1,0.000000,0.000000

@@ -1,0 +1,3 @@
+{"clinic_id": "c-cr", "full_name": "Dr. Control CR", "is_active": true, "professional_id": "p-cr-1", "specialty_ids": ["sp-gen"], "valid_from": "2026-01-01T00:00:00Z", "valid_to": "2026-11-15T00:00:00Z"}
+{"clinic_id": "c-cr", "full_name": "Dr. Control CR", "is_active": true, "professional_id": "p-cr-1", "specialty_ids": ["sp-gen", "sp-card"], "valid_from": "2026-11-15T00:00:00Z", "valid_to": null}
+{"clinic_id": "c-es", "full_name": "Dr. Control ES", "is_active": true, "professional_id": "p-es-1", "specialty_ids": ["sp-gen"], "valid_from": "2026-01-01T00:00:00Z", "valid_to": null}

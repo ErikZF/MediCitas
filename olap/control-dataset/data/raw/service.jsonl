@@ -1,0 +1,2 @@
+{"clinic_id": "c-cr", "duration_minutes": 30, "is_active": true, "name": "Consult CR", "service_id": "sv-cr-1", "specialty_id": "sp-gen"}
+{"clinic_id": "c-es", "duration_minutes": 30, "is_active": true, "name": "Consult ES", "service_id": "sv-es-1", "specialty_id": "sp-gen"}

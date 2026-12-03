@@ -1,0 +1,5 @@
+appointment_id,reason
+appt-err-bad-status,invalid_status
+appt-err-created-after-start,created_after_start
+appt-err-duration-math,duration_mismatch
+appt-err-neg-duration,invalid_duration

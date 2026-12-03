@@ -128,6 +128,8 @@ def build_warehouse_frames(
         & (F.col("version") >= 1)
         & (F.col("duration_minutes") > 0)
         & (F.col("duration_minutes") <= 1440)
+        & ((F.col("ends_at").cast("long") - F.col("starts_at").cast("long")) == (F.col("duration_minutes") * 60))
+        & (F.col("created_at") <= F.col("starts_at"))
     )
 
     # CA2: Link each original rescheduled appointment to its replacement (rescheduled_to_id)
