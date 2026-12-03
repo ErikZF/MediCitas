@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS wh.fact_appointment (
 
 CREATE VIEW IF NOT EXISTS wh.v_appointment_detail AS
 SELECT f.*, c.name AS clinic_name, p.professional_id, p.full_name AS professional_name,
+       p.specialty_ids AS professional_specialty_ids,
+       p.valid_from AS professional_valid_from,
+       p.valid_to AS professional_valid_to,
        s.service_id, s.name AS service_name, d.calendar_date AS scheduled_date
 FROM wh.fact_appointment f
 JOIN wh.dim_clinic c ON f.clinic_key = c.clinic_key

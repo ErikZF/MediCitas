@@ -9,6 +9,8 @@ from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 from pyspark.sql.types import TimestampType
 
+from medicitas_etl.warehouse.scd2 import merge_professional_scd2, validate_scd2_intervals
+
 ALLOWED_STATUSES = ("booked", "attended", "no_show", "cancelled", "rescheduled")
 DEFAULT_VALID_FROM = "1970-01-01 00:00:00"
 FORBIDDEN_PII_COLUMNS = frozenset({
@@ -49,7 +51,8 @@ def ensure_warehouse_schema(spark: SparkSession, schema_sql_path: str | Path | N
             spark.sql("DROP VIEW IF EXISTS wh.v_appointment_detail")
             spark.sql("DROP TABLE IF EXISTS wh.fact_appointment")
     if spark.catalog.tableExists("wh.v_appointment_detail"):
-        if "rescheduled_to_id" not in set(spark.table("wh.v_appointment_detail").columns):
+        view_cols = set(spark.table("wh.v_appointment_detail").columns)
+        if "rescheduled_to_id" not in view_cols or "professional_specialty_ids" not in view_cols:
             spark.sql("DROP VIEW IF EXISTS wh.v_cancellation_kpi")
             spark.sql("DROP VIEW IF EXISTS wh.v_appointment_detail")
     for statement in sql_path.read_text(encoding="utf-8").split(";"):
@@ -109,6 +112,7 @@ def build_warehouse_frames(
     batch_id: str,
     start_date: str | None = None,
     end_date: str | None = None,
+    existing_dim_professional: DataFrame | None = None,
 ) -> dict[str, DataFrame]:
     for label, df in (
         ("appointment", appointments_raw),
@@ -152,26 +156,38 @@ def build_warehouse_frames(
     )
 
     if "valid_from" in professionals_raw.columns:
-        prof_with_validity = professionals_raw
+        dim_professional = (
+            professionals_raw.withColumn("is_current", F.col("valid_to").isNull())
+            .withColumn(
+                "professional_key",
+                key(
+                    F.lit("professional"),
+                    F.col("clinic_id"),
+                    F.col("professional_id"),
+                    F.col("valid_from").cast("string"),
+                ),
+            )
+        )
+        validate_scd2_intervals(dim_professional)
+    elif existing_dim_professional is not None and existing_dim_professional.limit(1).count() > 0:
+        dim_professional = merge_professional_scd2(existing_dim_professional, professionals_raw)
     else:
-        prof_with_validity = (
+        dim_professional = (
             professionals_raw.dropDuplicates(["clinic_id", "professional_id"])
             .withColumn("valid_from", F.to_timestamp(F.lit(DEFAULT_VALID_FROM)))
             .withColumn("valid_to", F.lit(None).cast(TimestampType()))
+            .withColumn("is_current", F.lit(True))
+            .withColumn(
+                "professional_key",
+                key(
+                    F.lit("professional"),
+                    F.col("clinic_id"),
+                    F.col("professional_id"),
+                    F.col("valid_from").cast("string"),
+                ),
+            )
         )
-
-    dim_professional = (
-        prof_with_validity.withColumn("is_current", F.col("valid_to").isNull())
-        .withColumn(
-            "professional_key",
-            key(
-                F.lit("professional"),
-                F.col("clinic_id"),
-                F.col("professional_id"),
-                F.col("valid_from").cast("string"),
-            ),
-        )
-    )
+        validate_scd2_intervals(dim_professional)
 
     linked = (
         appointments.join(
@@ -276,6 +292,12 @@ def transform_and_load(
     latest_appt_manifest = json.loads((appt_batches[-1] / "manifest.json").read_text(encoding="utf-8"))
     batch_id = latest_appt_manifest["batch_id"]
 
+    existing_dim_prof = (
+        spark.table("wh.dim_professional").cache()
+        if spark.catalog.tableExists("wh.dim_professional") and "valid_from" not in professionals_raw.columns
+        else None
+    )
+
     frames = build_warehouse_frames(
         appointments_raw=appointments_raw,
         clinics_raw=clinics_raw,
@@ -285,6 +307,7 @@ def transform_and_load(
         batch_id=batch_id,
         start_date=start_date,
         end_date=end_date,
+        existing_dim_professional=existing_dim_prof,
     )
 
     facts_cached = frames["fact_appointment"].cache()

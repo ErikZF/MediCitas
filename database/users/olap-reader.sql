@@ -35,3 +35,14 @@ CREATE POLICY professional_specialty_olap_select_policy ON public.professional_s
 DROP POLICY IF EXISTS patient_olap_select_policy ON public.patient;
 CREATE POLICY patient_olap_select_policy ON public.patient
     FOR SELECT TO olap_reader USING (true);
+
+DO $$
+BEGIN
+    IF to_regclass('public.professional_history') IS NOT NULL THEN
+        GRANT SELECT ON public.professional_history TO olap_reader;
+        DROP POLICY IF EXISTS professional_history_olap_select_policy ON public.professional_history;
+        CREATE POLICY professional_history_olap_select_policy ON public.professional_history
+            FOR SELECT TO olap_reader USING (true);
+    END IF;
+END
+$$;
