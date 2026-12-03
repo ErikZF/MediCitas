@@ -1,6 +1,7 @@
 # OLAP stack — automatically included by the root docker-compose.yml via `include:`.
-# Run everything from the repository root with:
-#   docker compose up -d --build
+# Start everything (OLTP + OLAP) from the repository root with:
+#   docker compose --profile olap up -d --build
+# (or set COMPOSE_PROFILES=olap in .env to run plain `docker compose up -d --build`).
 #
 # Relative paths below are resolved from the repository root (project_directory: .).
 
@@ -8,6 +9,7 @@ services:
   # Dedicated metadata DB for Hive Metastore, Airflow, and Superset
   # Strictly and only metadata
   db_olap_meta:
+    profiles: [olap]
     image: postgres:16-alpine
     container_name: postgres_olap_meta_MediCitas
     environment:
@@ -29,6 +31,7 @@ services:
 
   # Persistent Hive Metastore for catalogs like schemas, parquet paths, and partition divisions
   hive-metastore:
+    profiles: [olap]
     build:
       context: ./olap/hive
       dockerfile: Dockerfile
@@ -55,6 +58,7 @@ services:
 
   # Spark Thrift Server (HiveServer2 protocol -> Spark SQL engine over Parquet)
   spark-thrift-server:
+    profiles: [olap]
     image: apache/spark:3.5.10-python3
     container_name: spark_thrift_MediCitas
     user: root
@@ -90,6 +94,7 @@ services:
   # Apache Airflow + PySpark Local Mode
   # ONLY service bridged to private_net so it can extract from OLTP Postgres
   airflow:
+    profiles: [olap]
     build:
       context: ./olap/airflow
       dockerfile: Dockerfile
@@ -141,6 +146,7 @@ services:
   # Apache Superset (BI + Multi-Tenant Roles & RLS)
   # Notice: NOT on private_net -> physically cannot touch OLTP databases
   superset:
+    profiles: [olap]
     build:
       context: ./olap/superset
       dockerfile: Dockerfile
