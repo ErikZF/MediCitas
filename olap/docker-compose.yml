@@ -29,6 +29,24 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  # Also prepares databases on existing PostgreSQL volumes, before Hive starts.
+  olap-meta-init:
+    profiles: [olap]
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db_olap_meta
+      PGUSER: ${OLAP_META_USER}
+      PGPASSWORD: ${OLAP_META_PASSWORD}
+      PGDATABASE: ${OLAP_META_DB}
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/init-meta.sql"]
+    volumes:
+      - ./olap/database/init-meta.sql:/init-meta.sql:ro
+    depends_on:
+      db_olap_meta:
+        condition: service_healthy
+    networks:
+      - olap_net
+
   # Persistent Hive Metastore for catalogs like schemas, parquet paths, and partition divisions
   hive-metastore:
     profiles: [olap]
@@ -39,13 +57,13 @@ services:
     environment:
       SERVICE_NAME: metastore
       DB_DRIVER: postgres
-      SERVICE_OPTS: "-Xmx512m -Djavax.jdo.option.ConnectionDriverName=org.postgresql.Driver -Djavax.jdo.option.ConnectionURL=jdbc:postgresql://db_olap_meta:5432/metastore -Djavax.jdo.option.ConnectionUserName=${OLAP_META_USER} -Djavax.jdo.option.ConnectionPassword=${OLAP_META_PASSWORD} -Dhive.metastore.warehouse.dir=/data/medicitas/warehouse"
+      SERVICE_OPTS: "-Xmx512m -Djavax.jdo.option.ConnectionDriverName=org.postgresql.Driver -Djavax.jdo.option.ConnectionURL=jdbc:postgresql://db_olap_meta:5432/metastore_spark35 -Djavax.jdo.option.ConnectionUserName=${OLAP_META_USER} -Djavax.jdo.option.ConnectionPassword=${OLAP_META_PASSWORD} -Dhive.metastore.warehouse.dir=/data/medicitas/warehouse"
     volumes:
       # Shared mounting across Thrift Server, Hive Metastore, and Airflow
       - olap_shared_data:/data/medicitas
     depends_on:
-      db_olap_meta:
-        condition: service_healthy
+      olap-meta-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9083'"]
       interval: 15s
