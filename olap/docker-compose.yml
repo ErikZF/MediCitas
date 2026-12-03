@@ -1,0 +1,194 @@
+# OLAP stack — automatically included by the root docker-compose.yml via `include:`.
+# Run everything from the repository root with:
+#   docker compose up -d --build
+#
+# Relative paths below are resolved from the repository root (project_directory: .).
+
+services:
+  # Dedicated metadata DB for Hive Metastore, Airflow, and Superset
+  # Strictly and only metadata
+  db_olap_meta:
+    image: postgres:16-alpine
+    container_name: postgres_olap_meta_MediCitas
+    environment:
+      POSTGRES_USER: ${OLAP_META_USER}
+      POSTGRES_PASSWORD: ${OLAP_META_PASSWORD}
+      POSTGRES_DB: ${OLAP_META_DB}
+    volumes:
+      - pgdata_olap_meta:/var/lib/postgresql/data
+      - ./olap/database/init-meta.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - olap_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${OLAP_META_USER} -d ${OLAP_META_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # Persistent Hive Metastore for catalogs like schemas, parquet paths, and partition divisions
+  hive-metastore:
+    build:
+      context: ./olap/hive
+      dockerfile: Dockerfile
+    container_name: hive_metastore_MediCitas
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      SERVICE_OPTS: "-Xmx512m -Djavax.jdo.option.ConnectionDriverName=org.postgresql.Driver -Djavax.jdo.option.ConnectionURL=jdbc:postgresql://db_olap_meta:5432/metastore -Djavax.jdo.option.ConnectionUserName=${OLAP_META_USER} -Djavax.jdo.option.ConnectionPassword=${OLAP_META_PASSWORD} -Dhive.metastore.warehouse.dir=/data/medicitas/warehouse"
+    volumes:
+      # Shared mounting across Thrift Server, Hive Metastore, and Airflow
+      - olap_shared_data:/data/medicitas
+    depends_on:
+      db_olap_meta:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9083'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - olap_net
+    restart: unless-stopped
+
+  # Spark Thrift Server (HiveServer2 protocol -> Spark SQL engine over Parquet)
+  spark-thrift-server:
+    image: apache/spark:3.5.10-python3
+    container_name: spark_thrift_MediCitas
+    user: root
+    ports:
+      - "${SPARK_THRIFT_PORT:-10000}:10000"
+      - "${SPARK_UI_PORT:-4040}:4040"
+    environment:
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-1g}
+      SPARK_NO_DAEMONIZE: "true"
+    command: >
+      /opt/spark/sbin/start-thriftserver.sh
+      --master local[*]
+      --hiveconf hive.server2.thrift.port=10000
+      --hiveconf hive.server2.thrift.bind.host=0.0.0.0
+      --conf spark.sql.warehouse.dir=/data/medicitas/warehouse
+      --conf spark.sql.catalogImplementation=hive
+    volumes:
+      - olap_shared_data:/data/medicitas
+      - ./olap/spark/conf/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/10000'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - olap_net
+    restart: unless-stopped
+
+  # Apache Airflow + PySpark Local Mode
+  # ONLY service bridged to private_net so it can extract from OLTP Postgres
+  airflow:
+    build:
+      context: ./olap/airflow
+      dockerfile: Dockerfile
+    container_name: airflow_MediCitas
+    command: standalone
+    ports:
+      - "${AIRFLOW_PORT:-8081}:8080"
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${OLAP_META_USER}:${OLAP_META_PASSWORD}@db_olap_meta:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Read-only OLTP credentials (least privilege)
+      OLTP_APPOINTMENTS_HOST: ${DB_APPOINTMENTS_HOST:-db_appointments}
+      OLTP_APPOINTMENTS_DB: ${DB_APPOINTMENTS_NAME:-appointments_db}
+      OLTP_CLINICS_HOST: ${DB_CLINICS_HOST:-db_clinics}
+      OLTP_CLINICS_DB: ${DB_CLINICS_NAME:-clinics_db}
+      OLTP_USERS_HOST: ${DB_USERS_HOST:-db_users}
+      OLTP_USERS_DB: ${DB_USERS_NAME:-users_db}
+      OLTP_READER_USER: ${OLAP_READER_USER}
+      OLTP_READER_PASSWORD: ${OLAP_READER_PASSWORD}
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-1g}
+    volumes:
+      - olap_shared_data:/data/medicitas
+      - ./olap/airflow/dags:/opt/airflow/dags
+      - ./olap/spark/jobs:/opt/airflow/spark_jobs:ro
+      - ./olap/spark/conf/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
+    depends_on:
+      db_olap_meta:
+        condition: service_healthy
+      hive-metastore:
+        condition: service_healthy
+      db_appointments:
+        condition: service_healthy
+      db_clinics:
+        condition: service_healthy
+      db_users:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - olap_net
+      - private_net # Allows batch extraction from OLTP DBs only
+    restart: unless-stopped
+
+  # Apache Superset (BI + Multi-Tenant Roles & RLS)
+  # Notice: NOT on private_net -> physically cannot touch OLTP databases
+  superset:
+    build:
+      context: ./olap/superset
+      dockerfile: Dockerfile
+    container_name: superset_MediCitas
+    command:
+      - bash
+      - -c
+      - |
+        set -euo pipefail
+        superset db upgrade
+        superset fab create-admin \
+          --username "$${SUPERSET_ADMIN_USERNAME:-admin}" \
+          --firstname "MediCitas" \
+          --lastname "Admin" \
+          --email "$${SUPERSET_ADMIN_EMAIL:-admin@medicitas.local}" \
+          --password "$${SUPERSET_ADMIN_PASSWORD:-admin}" || true
+        superset init
+        exec /usr/bin/run-server.sh
+    ports:
+      - "${SUPERSET_PORT:-8088}:8088"
+    environment:
+      SUPERSET_CONFIG_PATH: /app/superset_bootstrap/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://${OLAP_META_USER}:${OLAP_META_PASSWORD}@db_olap_meta:5432/superset
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+      SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@medicitas.local}
+    volumes:
+      - ./olap/superset:/app/superset_bootstrap:ro
+    depends_on:
+      db_olap_meta:
+        condition: service_healthy
+      spark-thrift-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8088/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - olap_net
+    restart: unless-stopped
+
+volumes:
+  pgdata_olap_meta:
+  olap_shared_data: # Shared by Hive Metastore, Spark Thrift Server, and Airflow/Spark
+
+networks:
+  olap_net:
+    driver: bridge
