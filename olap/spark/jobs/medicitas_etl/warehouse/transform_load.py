@@ -42,6 +42,16 @@ def resolve_schema_sql(explicit_path: str | Path | None = None) -> Path:
 
 def ensure_warehouse_schema(spark: SparkSession, schema_sql_path: str | Path | None = None) -> None:
     sql_path = resolve_schema_sql(schema_sql_path)
+    # One-time schema migration if wh.fact_appointment or wh.v_appointment_detail predates rescheduled_to_id
+    if spark.catalog.tableExists("wh.fact_appointment"):
+        if "rescheduled_to_id" not in set(spark.table("wh.fact_appointment").columns):
+            spark.sql("DROP VIEW IF EXISTS wh.v_cancellation_kpi")
+            spark.sql("DROP VIEW IF EXISTS wh.v_appointment_detail")
+            spark.sql("DROP TABLE IF EXISTS wh.fact_appointment")
+    if spark.catalog.tableExists("wh.v_appointment_detail"):
+        if "rescheduled_to_id" not in set(spark.table("wh.v_appointment_detail").columns):
+            spark.sql("DROP VIEW IF EXISTS wh.v_cancellation_kpi")
+            spark.sql("DROP VIEW IF EXISTS wh.v_appointment_detail")
     for statement in sql_path.read_text(encoding="utf-8").split(";"):
         stmt = statement.strip()
         if stmt:
@@ -115,6 +125,18 @@ def build_warehouse_frames(
         & (F.col("duration_minutes") > 0)
         & (F.col("duration_minutes") <= 1440)
     )
+
+    # CA2: Link each original rescheduled appointment to its replacement (rescheduled_to_id)
+    reschedule_links = (
+        appointments.where(F.col("rescheduled_from_id").isNotNull())
+        .select(
+            F.col("clinic_id"),
+            F.col("rescheduled_from_id").alias("appointment_id"),
+            F.col("appointment_id").alias("rescheduled_to_id"),
+        )
+        .dropDuplicates(["clinic_id", "appointment_id"])
+    )
+    appointments = appointments.join(reschedule_links, ["clinic_id", "appointment_id"], "left")
 
     dim_clinic = clinics_raw.dropDuplicates(["clinic_id"]).withColumn(
         "clinic_key", key(F.lit("clinic"), F.col("clinic_id"))

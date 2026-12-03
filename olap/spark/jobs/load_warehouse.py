@@ -66,6 +66,11 @@ def load(spark, path):
     require_no_rows(appointments.where("rescheduled_from_id IS NOT NULL").join(
         parents, ["clinic_id", "rescheduled_from_id"], "left").where(
         F.col("parent_status").isNull() | (F.col("parent_status") != "rescheduled")), "Missing reprogrammed parent")
+    reschedule_links = appointments.where("rescheduled_from_id IS NOT NULL").select(
+        "clinic_id", F.col("rescheduled_from_id").alias("appointment_id"),
+        F.col("appointment_id").alias("rescheduled_to_id"),
+    )
+    linked = linked.join(reschedule_links, ["clinic_id", "appointment_id"], "left")
     linked = (linked.withColumn("created_date", F.to_date(F.from_utc_timestamp("created_at", F.col("time_zone"))))
               .withColumn("scheduled_date", F.to_date(F.from_utc_timestamp("starts_at", F.col("time_zone")))))
     dates = (linked.select(F.col("created_date").alias("calendar_date"))
