@@ -1,0 +1,11 @@
+info:
+  name: 09 - Audit and authorization
+  type: folder
+  seq: 10
+
+request:
+  auth: inherit
+
+docs:
+  content: "Audit query is clinic_admin only. Seeded audit rows are readable, but do not demonstrate delivery of new note/contact events: N10 audit relay is still pending. Use event-time range and domain auditUserId, not Keycloak sub."
+  type: text/markdown

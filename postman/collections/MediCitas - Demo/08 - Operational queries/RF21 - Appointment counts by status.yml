@@ -1,0 +1,23 @@
+info:
+  name: RF21 - Appointment counts by status
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{appointmentsUrl}}/appointments/counts?from={{rangeFrom}}&to={{rangeTo}}"
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

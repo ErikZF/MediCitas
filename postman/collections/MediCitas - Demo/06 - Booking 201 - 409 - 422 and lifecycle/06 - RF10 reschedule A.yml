@@ -1,0 +1,45 @@
+info:
+  name: 06 - RF10 reschedule A
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{appointmentsUrl}}/appointments/{{appointmentAId}}/reschedule"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "startsAt": "{{replacementStartsA}}"
+      }
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", () => expect(res.getStatus()).to.equal(201));
+        test("State: booked", () => expect(res.getBody().status).to.eql("booked"));
+        test("Replaces A", () => expect(res.getBody().rescheduledFromId).to.eql(bru.getEnvVar("appointmentAId")));
+        if (res.getStatus() === 201) {
+          const id = res.getBody().appointmentId;
+          test("appointmentId is a UUID", () => expect(id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));
+          if (typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) bru.setEnvVar("replacementAId", id);
+          else bru.deleteEnvVar("replacementAId");
+        } else {
+          bru.deleteEnvVar("replacementAId");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: A must still be booked and future; replacement slot must be free. Old A becomes rescheduled. Continue with replacementAId.

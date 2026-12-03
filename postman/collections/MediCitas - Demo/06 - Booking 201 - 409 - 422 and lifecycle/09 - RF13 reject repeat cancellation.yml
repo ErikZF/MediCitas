@@ -1,0 +1,36 @@
+info:
+  name: 09 - RF13 reject repeat cancellation
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{appointmentsUrl}}/appointments/{{replacementAId}}/cancel"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "reason": "J5 repeat cancellation"
+      }
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 409", () => expect(res.getStatus()).to.equal(409));
+        test("Error code: invalid_transition", () => expect(res.getBody().code).to.eql("invalid_transition"));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Run only after successful cancellation; confirms final-state rejection.

@@ -1,0 +1,40 @@
+info:
+  name: "05 - RF9 forbidden duration field: 422"
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{appointmentsUrl}}/appointments"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "professionalId": "{{professionalId}}",
+        "patientId": "{{patientId}}",
+        "serviceId": "{{serviceId}}",
+        "startsAt": "{{startsA}}",
+        "durationMinutes": 60
+      }
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 422", () => expect(res.getStatus()).to.equal(422));
+        test("Error code: invalid_request", () => expect(res.getBody().code).to.eql("invalid_request"));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Strict booking schema rejects client durationMinutes before dependency calls. Requires valid receptionist Bearer; duration always comes from catalog.

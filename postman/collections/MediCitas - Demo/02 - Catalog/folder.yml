@@ -1,0 +1,11 @@
+info:
+  name: 02 - Catalog
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit
+
+docs:
+  content: Read seeded catalog, then optionally create/update a separate demo service. Never retire the seeded booking service.
+  type: text/markdown

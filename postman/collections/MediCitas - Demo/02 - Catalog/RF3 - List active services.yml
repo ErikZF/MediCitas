@@ -1,0 +1,23 @@
+info:
+  name: RF3 - List active services
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{clinicsUrl}}/services"
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,34 @@
+info:
+  name: 03 - RF15 create clinical note
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{appointmentsUrl}}/appointments/{{startedAppointmentId}}/note"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "content": "Synthetic J5 demo note; no real patient information."
+      }
+  auth:
+    type: bearer
+    token: "{{professionalToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 201", () => expect(res.getStatus()).to.equal(201));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Requires attended appointment owned by dr.mora and no existing note. 409 note_exists on repeat. Produces AuditRecorded in appointments outbox.

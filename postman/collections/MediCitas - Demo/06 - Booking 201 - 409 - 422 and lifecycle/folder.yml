@@ -1,0 +1,11 @@
+info:
+  name: 06 - Booking 201 / 409 / 422 and lifecycle
+  type: folder
+  seq: 7
+
+request:
+  auth: inherit
+
+docs:
+  content: Run once, in order. Requires a future free startsA on dayFrom, active seeded service/association, both valid patients, and a different free replacementStartsA. Keep startsA unchanged until after conflict/invalid-input calls. Sequential conflict demonstration is not the automated concurrency race.
+  type: text/markdown

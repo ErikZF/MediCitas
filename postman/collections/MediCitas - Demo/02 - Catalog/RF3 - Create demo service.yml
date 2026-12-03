@@ -1,0 +1,45 @@
+info:
+  name: RF3 - Create demo service
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{clinicsUrl}}/services"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{serviceName}}",
+        "durationMinutes": 30,
+        "specialtyId": "{{specialtyId}}"
+      }
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", () => expect(res.getStatus()).to.equal(201));
+        if (res.getStatus() === 201) {
+          const data = res.getBody();
+          test("serviceId is a UUID", () => expect(data.serviceId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));
+          if (typeof data.serviceId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.serviceId)) bru.setEnvVar("demoServiceId", data.serviceId);
+          else bru.deleteEnvVar("demoServiceId");
+        } else {
+          bru.deleteEnvVar("demoServiceId");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Use unique serviceName. Captures demoServiceId, leaving seeded serviceId unchanged.

@@ -1,0 +1,11 @@
+info:
+  name: 05 - Schedule and availability
+  type: folder
+  seq: 6
+
+request:
+  auth: inherit
+
+docs:
+  content: Use Clinic 1 seeds. Set dayFrom/dayTo in the clinic zone and rangeFrom/rangeTo as instants. Choose startsA and replacementStartsA from free future non-overlapping slots. Availability is not a reservation.
+  type: text/markdown

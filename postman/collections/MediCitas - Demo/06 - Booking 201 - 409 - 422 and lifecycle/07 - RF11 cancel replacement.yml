@@ -1,0 +1,36 @@
+info:
+  name: 07 - RF11 cancel replacement
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{appointmentsUrl}}/appointments/{{replacementAId}}/cancel"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "reason": "J5 demo cancellation"
+      }
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+        test("State: cancelled", () => expect(res.getBody().status).to.eql("cancelled"));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Replacement must still be booked and future. Final state; cannot later become attended.

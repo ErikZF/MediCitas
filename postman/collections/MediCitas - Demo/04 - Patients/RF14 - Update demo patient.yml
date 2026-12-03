@@ -1,0 +1,35 @@
+info:
+  name: RF14 - Update demo patient
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{usersUrl}}/patients/{{demoPatientId}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "J5 Demo Patient Updated",
+        "email": null
+      }
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 204", () => expect(res.getStatus()).to.equal(204));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Requires new demo patient. Null clears contact; omitted fields stay unchanged.

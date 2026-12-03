@@ -1,0 +1,25 @@
+info:
+  name: RF2 - Deactivate demo user
+  type: http
+  seq: 3
+
+http:
+  method: DELETE
+  url: "{{usersUrl}}/users/{{managedUserId}}"
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 204", () => expect(res.getStatus()).to.equal(204));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Only managedUserId. Logical deactivation. Do not target seeded actors.

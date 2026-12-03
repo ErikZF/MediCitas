@@ -1,0 +1,11 @@
+info:
+  name: 08 - Operational queries
+  type: folder
+  seq: 9
+
+request:
+  auth: inherit
+
+docs:
+  content: Read current Clinic 1 data. rangeFrom/rangeTo filter appointment starts for counts; date is clinic-local for agenda. No clinical note/contact text in these responses.
+  type: text/markdown

@@ -1,0 +1,7 @@
+info:
+  name: 10 - Video
+  type: folder
+  seq: 12
+
+request:
+  auth: inherit

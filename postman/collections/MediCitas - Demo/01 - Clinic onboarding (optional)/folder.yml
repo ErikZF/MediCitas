@@ -1,0 +1,11 @@
+info:
+  name: 01 - Clinic onboarding (optional)
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+
+docs:
+  content: Creates a separate clinic. Does not change Clinic 1 tokens or seeded variables. Use a unique identifier and username; initialPassword is local only.
+  type: text/markdown

@@ -1,0 +1,39 @@
+info:
+  name: "04 - RF9 occupied professional slot: 409"
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{appointmentsUrl}}/appointments"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "professionalId": "{{professionalId}}",
+        "patientId": "{{conflictPatientId}}",
+        "serviceId": "{{serviceId}}",
+        "startsAt": "{{startsA}}"
+      }
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 409", () => expect(res.getStatus()).to.equal(409));
+        test("Error code: slot_taken", () => expect(res.getBody().code).to.eql("slot_taken"));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: After A=201, before reschedule/cancel, while startsA remains future. conflictPatientId must be a different valid patient with no overlapping booking, isolating the professional constraint.

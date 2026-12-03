@@ -1,0 +1,14 @@
+opencollection: 1.0.0
+
+info:
+  name: MediCitas - Demo
+
+docs:
+  content: Direct-service demo requests. Import the safe environment and follow postman/README.md (English) or README.es.md. Send one request at a time; stop on unexpected status or unresolved variables. Optional administration changes disposable data. Assertions describe expected results; this file is not evidence of a full-stack execution. No login endpoint or real secrets.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

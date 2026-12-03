@@ -1,0 +1,47 @@
+info:
+  name: RF4 - Register demo professional
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{usersUrl}}/professionals"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "appUserId": "{{managedUserId}}",
+        "fullName": "J5 Demo Professional",
+        "specialtyIds": [
+          "{{specialtyId}}"
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", () => expect(res.getStatus()).to.equal(201));
+        if (res.getStatus() === 201) {
+          const data = res.getBody();
+          test("professionalId is a UUID", () => expect(data.professionalId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));
+          if (typeof data.professionalId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.professionalId)) bru.setEnvVar("demoProfessionalId", data.professionalId);
+          else bru.deleteEnvVar("demoProfessionalId");
+        } else {
+          bru.deleteEnvVar("demoProfessionalId");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: "Requires new active professional user. Fresh registration: 201; a claim-repair retry can return 200 (see contract). Captures demoProfessionalId. Obtain a fresh token before acting as that new professional."

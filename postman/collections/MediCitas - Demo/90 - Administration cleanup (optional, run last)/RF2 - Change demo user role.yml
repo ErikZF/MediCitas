@@ -1,0 +1,34 @@
+info:
+  name: RF2 - Change demo user role
+  type: http
+  seq: 2
+
+http:
+  method: PUT
+  url: "{{usersUrl}}/users/{{managedUserId}}/role"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "role": "receptionist"
+      }
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 204", () => expect(res.getStatus()).to.equal(204));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Only managedUserId from creation. Requires an active demo user.
