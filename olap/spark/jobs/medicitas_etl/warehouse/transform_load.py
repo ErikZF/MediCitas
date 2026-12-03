@@ -97,6 +97,8 @@ def build_warehouse_frames(
     services_raw: DataFrame,
     professionals_raw: DataFrame,
     batch_id: str,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> dict[str, DataFrame]:
     for label, df in (
         ("appointment", appointments_raw),
@@ -179,6 +181,11 @@ def build_warehouse_frames(
         "scheduled_date", F.to_date(F.from_utc_timestamp(F.col("starts_at"), F.col("time_zone")))
     )
 
+    if start_date:
+        linked = linked.where(F.col("scheduled_date") >= F.to_date(F.lit(start_date)))
+    if end_date:
+        linked = linked.where(F.col("scheduled_date") <= F.to_date(F.lit(end_date)))
+
     dim_date = (
         linked.select(F.col("created_date").alias("calendar_date"))
         .union(linked.select(F.col("scheduled_date").alias("calendar_date")))
@@ -217,6 +224,8 @@ def transform_and_load(
     appointment_batch: str | None = None,
     dimensions_batch: str | None = None,
     schema_sql_path: str | Path | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> dict[str, Any]:
     raw_path = Path(raw_root)
     ensure_warehouse_schema(spark, schema_sql_path=schema_sql_path)
@@ -252,6 +261,8 @@ def transform_and_load(
         services_raw=services_raw,
         professionals_raw=professionals_raw,
         batch_id=batch_id,
+        start_date=start_date,
+        end_date=end_date,
     )
 
     facts_cached = frames["fact_appointment"].cache()

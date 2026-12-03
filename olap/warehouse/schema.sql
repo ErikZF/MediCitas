@@ -39,3 +39,12 @@ JOIN wh.dim_clinic c ON f.clinic_key = c.clinic_key
 JOIN wh.dim_professional p ON f.professional_key = p.professional_key
 JOIN wh.dim_service s ON f.service_key = s.service_key
 JOIN wh.dim_date d ON f.scheduled_date_key = d.date_key;
+
+CREATE TABLE IF NOT EXISTS wh.etl_run (
+  run_id STRING, dag_id STRING, mode STRING, batch_id STRING,
+  attempt_number INT, status STRING, started_at TIMESTAMP,
+  finished_at TIMESTAMP, duration_seconds DOUBLE,
+  window_after BIGINT, window_cut BIGINT,
+  date_range_start STRING, date_range_end STRING,
+  rows_extracted BIGINT, rows_loaded BIGINT, error_message STRING
+) USING PARQUET;

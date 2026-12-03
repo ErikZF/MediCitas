@@ -32,6 +32,16 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="optional path to warehouse schema.sql",
     )
+    parser.add_argument(
+        "--start-date",
+        default=None,
+        help="optional inclusive YYYY-MM-DD local scheduled_date lower bound for range processing",
+    )
+    parser.add_argument(
+        "--end-date",
+        default=None,
+        help="optional inclusive YYYY-MM-DD local scheduled_date upper bound for range processing",
+    )
     return parser.parse_args()
 
 
@@ -45,6 +55,8 @@ def main() -> None:
             appointment_batch=args.appointment_batch,
             dimensions_batch=args.dimensions_batch,
             schema_sql_path=args.schema_sql,
+            start_date=args.start_date,
+            end_date=args.end_date,
         )
     finally:
         spark.stop()

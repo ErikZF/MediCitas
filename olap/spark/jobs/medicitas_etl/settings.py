@@ -49,6 +49,16 @@ class PostgresSource:
             port=int(env.get("OLTP_PORT", "5432")),
         )
 
+    @classmethod
+    def olap_meta_from_env(cls, env: Mapping[str, str] = os.environ) -> PostgresSource:
+        return cls(
+            host=env.get("OLAP_META_HOST", "db_olap_meta"),
+            database=_required(env, "OLAP_META_DB"),
+            user=_required(env, "OLAP_META_USER"),
+            password=_required(env, "OLAP_META_PASSWORD"),
+            port=int(env.get("OLAP_META_PORT", "5432")),
+        )
+
 
 def raw_root(env: Mapping[str, str] = os.environ) -> str:
     return env.get("OLAP_RAW_ROOT", DEFAULT_RAW_ROOT)
