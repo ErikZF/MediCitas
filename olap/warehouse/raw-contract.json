@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "entities": {
+    "appointment": {
+      "clinic_id": "string", "appointment_id": "string",
+      "professional_id": "string", "service_id": "string",
+      "starts_at": "timestamp", "ends_at": "timestamp",
+      "duration_minutes": "integer", "status": "string",
+      "rescheduled_from_id": "string?", "created_at": "timestamp",
+      "status_changed_at": "timestamp", "updated_at": "timestamp",
+      "version": "long"
+    },
+    "clinic": {
+      "clinic_id": "string", "identifier": "string", "name": "string",
+      "time_zone": "string", "is_active": "boolean"
+    },
+    "service": {
+      "clinic_id": "string", "service_id": "string", "specialty_id": "string",
+      "name": "string", "duration_minutes": "integer", "is_active": "boolean"
+    },
+    "specialty": {"specialty_id": "string", "name": "string"},
+    "professional": {
+      "clinic_id": "string", "professional_id": "string", "full_name": "string",
+      "is_active": "boolean", "specialty_ids": "array<string>",
+      "valid_from": "timestamp", "valid_to": "timestamp?"
+    }
+  },
+  "statuses": ["booked", "attended", "no_show", "cancelled", "rescheduled"],
+  "timestamp_format": "ISO 8601 UTC with Z suffix",
+  "files": "<entity>.jsonl",
+  "completion": "manifest.json followed by _SUCCESS",
+  "manifest_fields": ["schema_version", "batch_id", "synthetic", "record_counts"],
+  "privacy": "Only listed fields are accepted. No patient data, clinical notes or free-text cancellation reasons."
+}
