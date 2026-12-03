@@ -236,6 +236,8 @@ One booking and its current outcome/lifecycle state. PK: (`clinic_id`, `appointm
 | `status_changed_at` | `TIMESTAMPTZ` | No | Current status-change instant; default `now()`. |
 | `status_changed_by` | `UUID` | Yes | Logical reference to the actor of the status change. |
 | `updated_at` | `TIMESTAMPTZ` | No | Last update instant; default `now()`, maintained by trigger. |
+| `version` | `BIGINT` | No | Committed changes of this appointment: 1 on insert, +1 per update; set only by `trg_appointment_version` (Etapa 2, [olap-extraction](olap-extraction.md)). |
+| `change_seq` | `BIGINT` | No | Global order of changes, from `appointment_change_seq`; unique; window of the batch extraction. Set only by `trg_appointment_version`. |
 
 CHECK: start before end and end equal to start plus `duration_minutes` minutes. Two EXCLUDE constraints prevent overlaps of `booked` rows by professional or patient within the clinic. Only `booked` can leave its state; the trigger rejects transitions from final states. The nullable replacement reference permits multiple nulls but at most one replacement per original appointment.
 
