@@ -6,11 +6,10 @@ Versionamiento Slowly Changing Dimension Tipo 2 (SCD2) para `wh.dim_professional
 
 ## Cómo Funciona
 
-1. **Archivo de Cambios en OLTP (`users_db`)**:
-   - La tabla `public.professional_history` guarda intervalos inmutables `[valid_from, valid_to)` (`valid_to IS NULL` para la versión vigente) con `full_name`, `is_active` y `specialty_ids` ordenados.
-   - Triggers `SECURITY DEFINER` sobre `public.professional` y `public.professional_specialty` cierran automáticamente la versión anterior (`valid_to = clock_timestamp()`) y abren una nueva versión ante cualquier cambio de especialidades, nombre o estado activo.
-   - `database/updates/users/upgrade-professional-scd2-history.sql` actualiza bases existentes de forma idempotente e inicializa los profesionales actuales desde `1970-01-01T00:00:00Z`.
-   - `olap_reader` tiene acceso `SELECT` de solo lectura mediante política RLS (`USING (true)`).
+1. **Archivo de Cambios en OLTP (esquema por defecto de `users_db`)**:
+   - La tabla `public.professional_history` (definida directamente en `database/users/init.sql`) guarda intervalos inmutables `[valid_from, valid_to)` (`valid_to IS NULL` para la versión vigente) con `full_name`, `is_active` y `specialty_ids` ordenados.
+   - Triggers `SECURITY DEFINER` sobre `public.professional` y `public.professional_specialty` inicializan automáticamente la v1 desde `1970-01-01T00:00:00Z`, consolidan escrituras dentro de la misma transacción y cierran la versión anterior (`valid_to = clock_timestamp()`) abriendo una nueva ante cualquier cambio de especialidades, nombre o estado activo.
+   - `olap_reader` recibe acceso `SELECT` de solo lectura mediante política RLS (`USING (true)`) directamente en `database/users/olap-reader.sql`.
 2. **Extracción y Validación SCD2 en PySpark**:
    - `extract_dimensions.py` extrae `public.professional_history` cuando existe (con respaldo por comparación de snapshots mediante `merge_professional_scd2`).
    - `medicitas_etl/warehouse/scd2.py` valida las invariantes SCD2 (`valid_to > valid_from`, sin traslapes de vigencias y como máximo una versión `is_current = true` por profesional).
@@ -22,14 +21,10 @@ Versionamiento Slowly Changing Dimension Tipo 2 (SCD2) para `wh.dim_professional
 ## Verificación
 
 ```bash
-# 1. Aplicar la actualización idempotente SCD2 en un users_db existente
-docker compose exec -T db_users sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-  < database/updates/users/upgrade-professional-scd2-history.sql
-
-# 2. Ejecutar pruebas unitarias de PySpark
+# 1. Ejecutar pruebas unitarias de PySpark
 docker run --rm -v "$PWD/olap/spark:/work" -w /work medicitas-airflow:latest \
   bash -c "pip install -q pytest && PYTHONPATH=jobs pytest -v tests/test_professional_scd2.py"
 
-# 3. Ejecutar verificación E2E en vivo (reserva antes/después del cambio de especialidad y valida el warehouse)
+# 2. Ejecutar verificación E2E en vivo (reserva antes/después del cambio de especialidad y valida el warehouse)
 node olap/spark/scripts/verify_scd2_e2e.mjs
 ```
