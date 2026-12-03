@@ -116,3 +116,63 @@ Los archivos generados quedan en `test-results/`, ignorado por Git.
 Revisar con Erik el contrato crudo y con Neithan las vigencias, claves, vista y rutas.
 Las pruebas de carga, sesión nueva, integridad y privacidad acompañan la segunda
 tarjeta. El generador no conecta a PostgreSQL ni modifica la semilla de P1.
+
+## Carga mínima y sesión nueva
+
+Requiere Python, Docker Desktop activo y `.env` raíz preparado desde el ejemplo.
+Ejecutar desde PowerShell en la raíz:
+
+```powershell
+./olap/warehouse/verify.ps1
+# Después de reiniciar servicios o para inspeccionar una carga completada:
+./olap/warehouse/verify.ps1 -VerifyOnly
+```
+
+El comando levanta solo metadatos, Hive Metastore y Spark Thrift Server. Copia el
+código al contenedor y ejecuta dos procesos Spark independientes: carga y verificación.
+Ambos usan la configuración y el volumen compartidos de Neithan. El segundo abre
+las tablas por nombre sin ejecutar DDL. El volumen conserva Parquet y el catálogo
+remoto se respalda en PostgreSQL. `CREATE TABLE USING PARQUET` se ejecuta con Spark
+SQL y registra tablas permanentes en Hive Metastore.
+
+La carga mínima valida contrato, tipos, campos obligatorios, estados, duración,
+versiones positivas, claves únicas, referencias, vínculos de reprogramación e
+intervalos de profesional. Rechaza el lote completo ante un error. Usa joins y
+expresiones de PySpark para transformar. La inspección JSON previa protege privacidad
+y formato antes de que Spark pueda registrar valores de filas inválidas.
+
+Este comando requiere un warehouse vacío y uso exclusivo del evaluador durante
+la carga inicial. Una segunda carga sobre hechos existentes falla para protegerlos.
+Los lectores se habilitan después de completar la verificación. La implementación
+incremental, cuarentena persistente y publicación recuperable de E2-8 pertenecen
+a las siguientes tarjetas. La prueba SCD2 usa historia sintética y prepara la
+interfaz para la implementación de cambios reales de Neithan.
+
+Si la infraestructura remota está bloqueada, `./olap/warehouse/verify.ps1 -LocalCatalog`
+prueba las mismas transformaciones en Spark 3.5.10 con un Hive Metastore embebido
+Derby y el volumen de prueba `medicitas_warehouse_smoke`. Permite verificar dos
+procesos independientes y Parquet persistente. La aceptación del catálogo remoto
+con PostgreSQL se comprueba con el modo por defecto. Conservar los volúmenes para
+inspección. Para repetir desde cero, usar un entorno de prueba vacío.
+`-Python` permite indicar el ejecutable de Python si no está en PATH.
+
+## Evidencia de esta carga mínima
+
+Se ejecutaron carga y verificación en contenedores separados de Spark 3.5.10 con
+el catálogo local persistente. Pasaron 36 hechos únicos, joins dimensionales,
+seis versiones profesionales, asociación a ambos lados del cambio SCD2, conteos
+por estado, tasas y anticipación manuales. También pasaron período vacío,
+denominador cero, rechazo de columna `patient_id` y rechazo sin `_SUCCESS`.
+Los logs locales están en `test-results/warehouse-local-{load,verify}.log`.
+
+La prueba con la infraestructura de main arrancó PostgreSQL 16, Hive Metastore
+4.2.1 y Spark Thrift Server 3.5.10. Los tres servicios alcanzaron estado saludable.
+La carga falló al consultar la definición de `dim_date`, durante la aplicación
+del DDL, con `AnalysisException ... Invalid method name: 'get_table'`.
+El error aparece en `test-results/warehouse-remote.log`. El cliente de catálogo de
+Spark y el servicio remoto requieren revisar su compatibilidad RPC. El ajuste
+`hive.metastore.schema.verification=false` no resolvió esta operación.
+Neithan debe alinear las versiones/configuración de cliente y servidor con el
+entorno base del docente. La carga remota quedó bloqueada antes de escribir datos
+de negocio. La prueba local permite revisar el ETL mientras se resuelve el catálogo.
+La persistencia remota tras reinicio queda pendiente de resolver ese bloqueo.
