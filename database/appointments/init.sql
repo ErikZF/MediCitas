@@ -166,6 +166,8 @@ CREATE TABLE appointment (
     status_changed_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     status_changed_by   UUID,                                  -- Logical reference to Users Service (app_user_id)
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version             BIGINT      NOT NULL,
+    change_seq          BIGINT      NOT NULL,
     PRIMARY KEY (clinic_id, appointment_id),
     UNIQUE (clinic_id, rescheduled_from_id),
     FOREIGN KEY (clinic_id, rescheduled_from_id)
@@ -550,3 +552,36 @@ GRANT SELECT, UPDATE ON outbox TO medicitas_relay;
 
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO db_admin, db_receptionist, db_professional, medicitas_app;
 
+CREATE SEQUENCE appointment_change_seq AS BIGINT;
+
+CREATE UNIQUE INDEX idx_appointment_change_seq ON appointment (change_seq);
+
+CREATE FUNCTION stamp_appointment_version() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.version := 1;
+    ELSE
+        NEW.version := OLD.version + 1;
+    END IF;
+    NEW.change_seq := nextval('public.appointment_change_seq');
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_appointment_version
+BEFORE INSERT OR UPDATE ON appointment
+FOR EACH ROW EXECUTE FUNCTION stamp_appointment_version();
+
+CREATE FUNCTION etl_freeze_cut() RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public SET lock_timeout = '5s' AS $$
+DECLARE
+    cut bigint;
+BEGIN
+    LOCK TABLE public.appointment IN SHARE MODE;
+    SELECT COALESCE(max(change_seq), 0) INTO cut FROM public.appointment;
+    RETURN cut;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION etl_freeze_cut() FROM PUBLIC;

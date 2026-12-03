@@ -31,3 +31,5 @@ CREATE POLICY professional_service_olap_select_policy ON public.professional_ser
 DROP POLICY IF EXISTS appointment_olap_select_policy ON public.appointment;
 CREATE POLICY appointment_olap_select_policy ON public.appointment
     FOR SELECT TO olap_reader USING (true);
+
+GRANT EXECUTE ON FUNCTION public.etl_freeze_cut() TO olap_reader;
