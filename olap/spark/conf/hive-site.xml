@@ -14,12 +14,6 @@
   </property>
 
   <property>
-    <name>hive.metastore.schema.verification</name>
-    <value>false</value>
-    <description>Allow Spark 3.5 Hive client to talk to Hive 4.x remote Thrift Metastore</description>
-  </property>
-
-  <property>
     <name>hive.server2.enable.doAs</name>
     <value>false</value>
     <description>Run Spark Thrift Server queries as the service user</description>

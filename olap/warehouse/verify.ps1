@@ -27,7 +27,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Spark job failed: $job" }
         }
     } else {
-        docker compose --profile olap up -d --build db_olap_meta hive-metastore spark-thrift-server
+        docker compose --profile olap up -d --build --wait db_olap_meta hive-metastore spark-thrift-server
         if ($LASTEXITCODE -ne 0) { throw 'OLAP infrastructure failed' }
         docker cp olap/. spark_thrift_MediCitas:/tmp/medicitas-olap
         if ($LASTEXITCODE -ne 0) { throw 'Copying jobs failed' }
@@ -39,6 +39,10 @@ try {
                 --batch /tmp/medicitas-control
             if ($LASTEXITCODE -ne 0) { throw "Spark job failed: $job" }
         }
+        docker exec spark_thrift_MediCitas /opt/spark/bin/beeline `
+            -u jdbc:hive2://localhost:10000 `
+            -e 'SELECT COUNT(*) AS appointments FROM wh.fact_appointment;'
+        if ($LASTEXITCODE -ne 0) { throw 'Spark Thrift query failed' }
     }
 } finally {
     Pop-Location
