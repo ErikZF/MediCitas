@@ -138,6 +138,7 @@ services:
       - olap_shared_data:/data/medicitas
       - ./olap/airflow/dags:/opt/airflow/dags
       - ./olap/spark/jobs:/opt/airflow/spark_jobs:ro
+      - ./olap/warehouse:/opt/airflow/warehouse:ro
       - ./olap/spark/conf/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
     depends_on:
       db_olap_meta:

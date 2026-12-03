@@ -1,6 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
+# Shared warehouse volume is written by Airflow (uid 50000) and read by Spark Thrift Server (root).
+umask 000
+
 export HIVE_CONF_DIR="${HIVE_HOME}/conf"
 export HADOOP_CLIENT_OPTS="${HADOOP_CLIENT_OPTS:-} ${SERVICE_OPTS:-}"
 
