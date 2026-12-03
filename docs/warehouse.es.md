@@ -93,3 +93,26 @@ Denominador cero o período vacío produce NULL en tasas y promedio. El conteo d
 un período vacío es cero. La última actualización se consulta por separado con
 `MAX(loaded_at)` del hecho para que un filtro vacío no oculte la hora de carga.
 Las consultas de los cuatro KPI y el dashboard corresponden a tarjetas posteriores.
+
+## Datos falsos y revisión
+
+Desde la raíz del repo, con Python 3.11 o posterior:
+
+```bash
+python olap/warehouse/generate.py --output test-results/warehouse-control
+python olap/warehouse/generate.py --output test-results/warehouse-control --check
+```
+
+El generador es determinista y sigue el modo `--check` de la semilla del proyecto.
+Requiere un directorio nuevo para proteger lotes completos. Produce 36 citas de tres
+clínicas, dos meses y seis versiones de profesional. Cada grupo clínica/mes tiene
+seis citas: una reservada, dos atendidas, una ausente, una cancelada y una reprogramada.
+Se esperan ausentismo 1/3, cancelación 1/5 y anticipación 76,8 horas. Clínica 1 en
+noviembre tiene anticipación 100,8 horas por el caso anterior al cambio SCD2.
+`expected.json` contiene los valores manuales. `quality-cases.json` guarda duplicado,
+versión atrasada e inválido separados del lote válido para las tarjetas de calidad.
+Los archivos generados quedan en `test-results/`, ignorado por Git.
+
+Revisar con Erik el contrato crudo y con Neithan las vigencias, claves, vista y rutas.
+Las pruebas de carga, sesión nueva, integridad y privacidad acompañan la segunda
+tarjeta. El generador no conecta a PostgreSQL ni modifica la semilla de P1.
