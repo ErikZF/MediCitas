@@ -236,6 +236,8 @@ Una reserva y su estado actual en el ciclo de vida. PK: (`clinic_id`, `appointme
 | `status_changed_at` | `TIMESTAMPTZ` | No | Instante del cambio de estado actual; predeterminado `now()`. |
 | `status_changed_by` | `UUID` | Sí | Referencia lógica al actor del cambio de estado. |
 | `updated_at` | `TIMESTAMPTZ` | No | Última actualización; predeterminado `now()`, mantenido por trigger. |
+| `version` | `BIGINT` | No | Cambios confirmados de esta cita: 1 al insertar, +1 por actualización; solo la asigna `trg_appointment_version` (Etapa 2, [olap-extraction](olap-extraction.es.md)). |
+| `change_seq` | `BIGINT` | No | Orden global de los cambios, de `appointment_change_seq`; único; ventana de la extracción por lotes. Solo lo asigna `trg_appointment_version`. |
 
 CHECK: inicio anterior al fin y fin igual al inicio más `duration_minutes` minutos. Dos EXCLUDE impiden solapes de filas `booked` por profesional o paciente dentro de la clínica. Solo `booked` puede cambiar de estado; el trigger rechaza transiciones desde estados finales. La referencia de reemplazo admite varios nulos, pero como máximo un reemplazo por cita original.
 
