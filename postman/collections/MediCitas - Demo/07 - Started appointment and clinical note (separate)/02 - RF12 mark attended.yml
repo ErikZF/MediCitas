@@ -1,0 +1,36 @@
+info:
+  name: 02 - RF12 mark attended
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{appointmentsUrl}}/appointments/{{startedAppointmentId}}/outcome"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "outcome": "attended"
+      }
+  auth:
+    type: bearer
+    token: "{{professionalToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+        test("State: attended", () => expect(res.getBody().status).to.eql("attended"));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: "Only after verified booked, startsAt <= now, and own professional. Before start: 422 appointment_not_started; final state: 409 invalid_transition."

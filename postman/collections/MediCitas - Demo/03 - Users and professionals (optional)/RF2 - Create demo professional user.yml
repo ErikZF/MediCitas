@@ -1,0 +1,45 @@
+info:
+  name: RF2 - Create demo professional user
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{usersUrl}}/users"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{managedUsername}}",
+        "initialPassword": "{{initialPassword}}",
+        "role": "professional"
+      }
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", () => expect(res.getStatus()).to.equal(201));
+        if (res.getStatus() === 201) {
+          const data = res.getBody();
+          test("appUserId is a UUID", () => expect(data.appUserId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));
+          if (typeof data.appUserId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.appUserId)) bru.setEnvVar("managedUserId", data.appUserId);
+          else bru.deleteEnvVar("managedUserId");
+        } else {
+          bru.deleteEnvVar("managedUserId");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Choose unique managedUsername. Captures managedUserId. After activation_unconfirmed use Location recovery described in API; do not repeat creation blindly.

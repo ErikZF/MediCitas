@@ -1,0 +1,11 @@
+info:
+  name: 07 - Started appointment and clinical note (separate)
+  type: folder
+  seq: 8
+
+request:
+  auth: inherit
+
+docs:
+  content: Uses startedAppointmentId, not A or its cancelled replacement. Seed 804 is booked for dr.mora on 2026-11-12. Inspect current state first; this sequence runs only once per prepared appointment. Stop if already final or a note already exists. Note events remain in outbox until N10 is implemented.
+  type: text/markdown

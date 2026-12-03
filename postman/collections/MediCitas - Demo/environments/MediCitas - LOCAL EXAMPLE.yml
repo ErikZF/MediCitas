@@ -1,0 +1,212 @@
+name: MediCitas - LOCAL EXAMPLE (copy before use)
+variables:
+  - name: gatewayUrl
+    value: "http://localhost:3000"
+    enabled: true
+    secret: false
+    type: text
+  - name: clinicsUrl
+    value: "http://localhost:3001"
+    enabled: true
+    secret: false
+    type: text
+  - name: usersUrl
+    value: "http://localhost:3002"
+    enabled: true
+    secret: false
+    type: text
+  - name: appointmentsUrl
+    value: "http://localhost:3003"
+    enabled: true
+    secret: false
+    type: text
+  - name: auditUrl
+    value: "http://localhost:3004"
+    enabled: true
+    secret: false
+    type: text
+  - name: keycloakUrl
+    value: "http://localhost:8080"
+    enabled: true
+    secret: false
+    type: text
+  - name: realmName
+    value: "Sistema_Clinico"
+    enabled: true
+    secret: false
+    type: text
+  - name: testClientId
+    value: "integration-tests"
+    enabled: true
+    secret: false
+    type: text
+  - name: platformAdminToken
+    value: ""
+    enabled: true
+    secret: true
+    type: text
+  - name: clinicAdminToken
+    value: ""
+    enabled: true
+    secret: true
+    type: text
+  - name: receptionistToken
+    value: ""
+    enabled: true
+    secret: true
+    type: text
+  - name: professionalToken
+    value: ""
+    enabled: true
+    secret: true
+    type: text
+  - name: initialPassword
+    value: ""
+    enabled: true
+    secret: true
+    type: text
+  - name: clinicIdentifier
+    value: "j5-demo-REPLACE_WITH_UNIQUE_SUFFIX"
+    enabled: true
+    secret: false
+    type: text
+  - name: clinicName
+    value: "J5 Demo Clinic"
+    enabled: true
+    secret: false
+    type: text
+  - name: clinicTimeZone
+    value: "America/Costa_Rica"
+    enabled: true
+    secret: false
+    type: text
+  - name: bootstrapUsername
+    value: "j5.admin.REPLACE_SUFFIX"
+    enabled: true
+    secret: false
+    type: text
+  - name: managedUsername
+    value: "j5.professional.REPLACE_SUFFIX"
+    enabled: true
+    secret: false
+    type: text
+  - name: serviceName
+    value: "J5 Demo Consultation REPLACE_SUFFIX"
+    enabled: true
+    secret: false
+    type: text
+  - name: patientIdentification
+    value: "J5-REPLACE_UNIQUE_ID"
+    enabled: true
+    secret: false
+    type: text
+  - name: clinicId
+    value: "019a0000-0000-7000-8000-000000000101"
+    enabled: true
+    secret: false
+    type: text
+  - name: specialtyId
+    value: "019a0000-0000-7000-8000-000000000201"
+    enabled: true
+    secret: false
+    type: text
+  - name: serviceId
+    value: "019a0000-0000-7000-8000-000000000301"
+    enabled: true
+    secret: false
+    type: text
+  - name: professionalId
+    value: "019a0000-0000-7000-8000-000000000501"
+    enabled: true
+    secret: false
+    type: text
+  - name: patientId
+    value: "019a0000-0000-7000-8000-000000000601"
+    enabled: true
+    secret: false
+    type: text
+  - name: conflictPatientId
+    value: "019a0000-0000-7000-8000-000000000602"
+    enabled: true
+    secret: false
+    type: text
+  - name: auditUserId
+    value: "019a0000-0000-7000-8000-000000000404"
+    enabled: true
+    secret: false
+    type: text
+  - name: startedAppointmentId
+    value: "019a0000-0000-7000-8000-000000000804"
+    enabled: true
+    secret: false
+    type: text
+  - name: demoClinicId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: bootstrapAdminId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: managedUserId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: demoProfessionalId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: demoServiceId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: demoPatientId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: appointmentAId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: replacementAId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+  - name: dayFrom
+    value: "REPLACE_WITH_YYYY-MM-DD"
+    enabled: true
+    secret: false
+    type: text
+  - name: dayTo
+    value: "REPLACE_WITH_YYYY-MM-DD"
+    enabled: true
+    secret: false
+    type: text
+  - name: rangeFrom
+    value: "REPLACE_WITH_ISO_INSTANT"
+    enabled: true
+    secret: false
+    type: text
+  - name: rangeTo
+    value: "REPLACE_WITH_ISO_INSTANT"
+    enabled: true
+    secret: false
+    type: text
+  - name: startsA
+    value: "REPLACE_WITH_ISO_INSTANT"
+    enabled: true
+    secret: false
+    type: text
+  - name: replacementStartsA
+    value: "REPLACE_WITH_ISO_INSTANT"
+    enabled: true
+    secret: false
+    type: text

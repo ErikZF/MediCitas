@@ -1,0 +1,25 @@
+info:
+  name: Read Clinic 1 time zone
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{clinicsUrl}}/clinic/time-zone"
+  auth:
+    type: bearer
+    token: eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJWQ1Nxb2pyS3djc0RYejVHUmhWLUtvUkpId2xtdFJtOFB0OEpPUzFKcXhJIn0.eyJleHAiOjE3OTQ3ODQwNTYsImlhdCI6MTc5NDc4Mzc1NiwianRpIjoib25ydHJvOjZmOGVkMGYwLTEwNWItNTU0Yi04NWU1LWNjZGZmNjE2YzkzYiIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODA4MC9yZWFsbXMvU2lzdGVtYV9DbGluaWNvIiwiYXVkIjoiTWVkaV9DaXRhcyIsInN1YiI6IjAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMTAwMyIsInR5cCI6IkJlYXJlciIsImF6cCI6ImludGVncmF0aW9uLXRlc3RzIiwic2lkIjoia3V4M2dLUjNBcGZ1WklpNWx3R2VXRVJGIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbInJlY2VwdGlvbmlzdCIsInVzZXIiXX0sInNjb3BlIjoicHJvZmlsZSIsInJvbGUiOiJyZWNlcHRpb25pc3QiLCJhcHBfdXNlcl9pZCI6IjAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDQwMyIsIm5hbWUiOiJEaWVnbyBDYXN0cm8iLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiJyZWNlcHRpb24uc2oiLCJnaXZlbl9uYW1lIjoiRGllZ28iLCJmYW1pbHlfbmFtZSI6IkNhc3RybyIsImNsaW5pY19pZCI6IjAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDEwMSJ9.tF3dXNMGpvK_bTiV5fbAZsOBO8yk-Yr2GrwUhkXmKZpQgY12A20eagz6zFXwUUgOHrxtBFiwNSJGgEhJcBVz9q_b_3lWqi7KOc9ybUzX272xeaKSJ7JfSrGtU0qrzmWiWc-qq3fnEehDnvIbqViy-GOyivJ_JcU47_HI85hQSoP_a_ZvhOmY5Du1_w26GlgqYlD-0LSKill8Dd0bzRF3U_l4n4azaAYbBt8bMDOXfpmbfp2N631AsYcYW5o-3eB29AITGnmjubDqYu8Dmclw0-LI3Z1zB7r-h1su98oRejfrNiIOO-KJjuf5v-M_8y4NIOj21xkavjVjg_0GXATpVQ
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Uses the clinic in admin.sj token; not demoClinicId.

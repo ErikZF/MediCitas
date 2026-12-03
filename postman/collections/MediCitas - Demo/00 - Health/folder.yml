@@ -1,0 +1,11 @@
+info:
+  name: 00 - Health
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit
+
+docs:
+  content: Run first. Direct URLs need the local Compose port override.
+  type: text/markdown

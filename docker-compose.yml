@@ -1,3 +1,9 @@
+include:
+  - path: olap/docker-compose.yml
+    project_directory: .
+    env_file:
+      - .env
+
 x-service-healthcheck: &service-healthcheck
   test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.API_INTERNAL_PORT + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
   interval: 15s

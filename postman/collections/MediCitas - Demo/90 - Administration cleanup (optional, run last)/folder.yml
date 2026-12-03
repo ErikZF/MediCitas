@@ -1,0 +1,11 @@
+info:
+  name: 90 - Administration cleanup (optional, run last)
+  type: folder
+  seq: 11
+
+request:
+  auth: inherit
+
+docs:
+  content: Only resources created by this collection. Role change invalidates the demo user sessions; seeded admin.sj is the caller. Logical retirement/deactivation, not deletion of history.
+  type: text/markdown

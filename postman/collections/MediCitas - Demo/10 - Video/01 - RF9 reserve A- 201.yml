@@ -1,0 +1,47 @@
+info:
+  name: "01 - RF9 reserve A: 201"
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/appointments"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "professionalId": "019a0000-0000-7000-8000-000000000501",
+        "patientId": "019a0000-0000-7000-8000-000000000601",
+        "serviceId": "019a0000-0000-7000-8000-000000000301",
+        "startsAt": "2027-01-04T09:00:00-06:00"
+      }
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", () => expect(res.getStatus()).to.equal(201));
+        test("State: booked", () => expect(res.getBody().status).to.eql("booked"));
+        if (res.getStatus() === 201) {
+          const id = res.getBody().appointmentId;
+          test("appointmentId is a UUID", () => expect(id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));
+          if (typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) bru.setEnvVar("appointmentAId", id);
+          else bru.deleteEnvVar("appointmentAId");
+        } else {
+          bru.deleteEnvVar("appointmentAId");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Send once. Captures appointmentAId only after 201. No Idempotency-Key support; never retry to recover an ID.

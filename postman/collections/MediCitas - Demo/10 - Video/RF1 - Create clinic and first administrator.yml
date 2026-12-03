@@ -1,0 +1,53 @@
+info:
+  name: RF1 - Create clinic and first administrator
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/clinics"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Cartago Clinic",
+        "identifier": "Cartago-clinic-01",
+        "timeZone": "America/Costa_Rica",
+        "administrator": {
+          "username": "Cartago.admin.01",
+          "initialPassword": "ShowcasePassword123!"
+        }
+      }
+  auth:
+    type: bearer
+    token: eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJWQ1Nxb2pyS3djc0RYejVHUmhWLUtvUkpId2xtdFJtOFB0OEpPUzFKcXhJIn0.eyJleHAiOjE3OTQ3OTM2MzYsImlhdCI6MTc5NDc5MzMzNiwianRpIjoib25ydHJvOjFkMmRlYWZkLTJmYjEtNTcyNi1hZTMxLWM0OTgyNGJmY2IwNiIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODA4MC9yZWFsbXMvU2lzdGVtYV9DbGluaWNvIiwiYXVkIjoiTWVkaV9DaXRhcyIsInN1YiI6IjAxOWEwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMTAwMSIsInR5cCI6IkJlYXJlciIsImF6cCI6ImludGVncmF0aW9uLXRlc3RzIiwic2lkIjoiQUxiV0pCWV9GS3ludmpCWEoyeW4yVnpJIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbInBsYXRmb3JtX2FkbWluIiwidXNlciJdfSwic2NvcGUiOiJwcm9maWxlIiwicm9sZSI6InBsYXRmb3JtX2FkbWluIiwiYXBwX3VzZXJfaWQiOiIwMTlhMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDA0MDEiLCJuYW1lIjoiUGxhdGZvcm0gQWRtaW4iLCJwcmVmZXJyZWRfdXNlcm5hbWUiOiJwbGF0Zm9ybS5hZG1pbiIsImdpdmVuX25hbWUiOiJQbGF0Zm9ybSIsImZhbWlseV9uYW1lIjoiQWRtaW4ifQ.WWHZZJFRXbr6MG5dFC9r3sE6kgCYB9lLGsecSpJ_cQXgUQgJeLeA_wVylXCWEQl7rH83BqWhEhtIlsVifHvZus-S42AYTYWZ7igAeg64O7FOovGn013grFrAiIlbNAKfkMv_7UnXfUHKF50g6-MrqRU847jRSlsGfXSc_X4BtTydkf505L6PlIVw-brYq0qAp7DEYmyaAK4jJzZqyWw02ylYJm8-wXadtm8HC1Z2a6FZoxzzYWj2mrVS5x1Y1Z80_mAq6c3dQ93pETpVMpJOkVxafkzoCbalH9Xdn_Q-FHVSDNKJ2WRrHludN-K6Yun5b5l-ec5pegnHlQOjYZ55HA
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 201", () => expect(res.getStatus()).to.equal(201));
+        if (res.getStatus() === 201) {
+          const data = res.getBody();
+          test("clinicId is a UUID", () => expect(data.clinicId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));
+          if (typeof data.clinicId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.clinicId)) bru.setEnvVar("demoClinicId", data.clinicId);
+          else bru.deleteEnvVar("demoClinicId");
+          test("appUserId is a UUID", () => expect(data.appUserId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));
+          if (typeof data.appUserId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.appUserId)) bru.setEnvVar("bootstrapAdminId", data.appUserId);
+          else bru.deleteEnvVar("bootstrapAdminId");
+        } else {
+          bru.deleteEnvVar("demoClinicId");
+          bru.deleteEnvVar("bootstrapAdminId");
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Platform administrator only. Requires running users/Keycloak Admin API. Captures demoClinicId and bootstrapAdminId. 409 on duplicate active clinic; see contract for pending-bootstrap recovery.

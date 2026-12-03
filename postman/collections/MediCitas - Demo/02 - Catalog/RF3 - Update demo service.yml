@@ -1,0 +1,36 @@
+info:
+  name: RF3 - Update demo service
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{clinicsUrl}}/services/{{demoServiceId}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "{{serviceName}}",
+        "durationMinutes": 45,
+        "specialtyId": "{{specialtyId}}"
+      }
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Requires the preceding creation; replacement fields are all required.

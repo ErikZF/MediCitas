@@ -1,0 +1,86 @@
+name: MediCitas - LOCAL EXAMPLE (copy before use)
+variables:
+  - name: gatewayUrl
+    value: http://localhost:3000
+  - name: clinicsUrl
+    value: http://localhost:3001
+  - name: usersUrl
+    value: http://localhost:3002
+  - name: appointmentsUrl
+    value: http://localhost:3003
+  - name: auditUrl
+    value: http://localhost:3004
+  - name: keycloakUrl
+    value: http://localhost:8080
+  - name: realmName
+    value: Sistema_Clinico
+  - name: testClientId
+    value: integration-tests
+  - secret: true
+    name: platformAdminToken
+  - secret: true
+    name: clinicAdminToken
+  - secret: true
+    name: receptionistToken
+  - secret: true
+    name: professionalToken
+  - secret: true
+    name: initialPassword
+  - name: clinicIdentifier
+    value: j5-demo-REPLACE_WITH_UNIQUE_SUFFIX
+  - name: clinicName
+    value: J5 Demo Clinic
+  - name: clinicTimeZone
+    value: America/Costa_Rica
+  - name: bootstrapUsername
+    value: j5.admin.REPLACE_SUFFIX
+  - name: managedUsername
+    value: j5.professional.REPLACE_SUFFIX
+  - name: serviceName
+    value: J5 Demo Consultation REPLACE_SUFFIX
+  - name: patientIdentification
+    value: J5-REPLACE_UNIQUE_ID
+  - name: clinicId
+    value: 019a0000-0000-7000-8000-000000000101
+  - name: specialtyId
+    value: 019a0000-0000-7000-8000-000000000201
+  - name: serviceId
+    value: 019a0000-0000-7000-8000-000000000301
+  - name: professionalId
+    value: 019a0000-0000-7000-8000-000000000501
+  - name: patientId
+    value: 019a0000-0000-7000-8000-000000000601
+  - name: conflictPatientId
+    value: 019a0000-0000-7000-8000-000000000602
+  - name: auditUserId
+    value: 019a0000-0000-7000-8000-000000000404
+  - name: startedAppointmentId
+    value: 019a0000-0000-7000-8000-000000000804
+  - name: managedUserId
+    value: ""
+  - name: demoProfessionalId
+    value: ""
+  - name: demoServiceId
+    value: ""
+  - name: demoPatientId
+    value: ""
+  - name: appointmentAId
+    value: 01a1e23d-e7bf-7cc1-a991-815da95c7691
+  - name: replacementAId
+    value: ""
+  - name: dayFrom
+    value: REPLACE_WITH_YYYY-MM-DD
+  - name: dayTo
+    value: REPLACE_WITH_YYYY-MM-DD
+  - name: rangeFrom
+    value: REPLACE_WITH_ISO_INSTANT
+  - name: rangeTo
+    value: REPLACE_WITH_ISO_INSTANT
+  - name: startsA
+    value: REPLACE_WITH_ISO_INSTANT
+  - name: replacementStartsA
+    value: REPLACE_WITH_ISO_INSTANT
+  - name: demoClinicId
+    value: 01a1e23c-488c-7139-907b-fbfc019122da
+  - name: bootstrapAdminId
+    value: 01a1e23c-488c-71c3-a20a-fbabbf04ead8

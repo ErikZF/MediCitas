@@ -1,0 +1,25 @@
+info:
+  name: RF4 - Assign demo service to demo professional
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{appointmentsUrl}}/professionals/{{demoProfessionalId}}/services/{{demoServiceId}}"
+  auth:
+    type: bearer
+    token: "{{clinicAdminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 204", () => expect(res.getStatus()).to.equal(204));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Optional. Requires both optional creations before cleanup. Specialties must match. Idempotent assignment; seeded booking association already exists.

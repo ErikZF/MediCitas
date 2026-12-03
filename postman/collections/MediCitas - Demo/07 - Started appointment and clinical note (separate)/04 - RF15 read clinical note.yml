@@ -1,0 +1,25 @@
+info:
+  name: 04 - RF15 read clinical note
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{appointmentsUrl}}/appointments/{{startedAppointmentId}}/note"
+  auth:
+    type: bearer
+    token: "{{professionalToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Only its professional can read the note; successful read also queues AuditRecorded.

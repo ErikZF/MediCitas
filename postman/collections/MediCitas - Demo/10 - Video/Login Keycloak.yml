@@ -1,0 +1,27 @@
+info:
+  name: Login Keycloak
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8080/realms/Sistema_Clinico/protocol/openid-connect/token
+  body:
+    type: form-urlencoded
+    data:
+      - name: grant_type
+        value: password
+      - name: client_id
+        value: integration-tests
+      - name: username
+        value: reception.sj
+      - name: password
+        value: your_test_password
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

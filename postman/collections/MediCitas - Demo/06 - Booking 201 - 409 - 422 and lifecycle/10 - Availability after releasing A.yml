@@ -1,0 +1,27 @@
+info:
+  name: 10 - Availability after releasing A
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{appointmentsUrl}}/availability/professionals/{{professionalId}}?serviceId={{serviceId}}&date={{dayFrom}}"
+  auth:
+    type: bearer
+    token: "{{receptionistToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("HTTP 200", () => expect(res.getStatus()).to.equal(200));
+        test("Original start available again", () => { const start = Date.parse(bru.getEnvVar("startsA")); expect(Number.isFinite(start)).to.eql(true); expect(res.getBody().slots.some(s => Date.parse(s.startsAt) === start)).to.eql(true); });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: With no other writers, the original startsA should reappear after rescheduling/cancellation, provided it is still future.
