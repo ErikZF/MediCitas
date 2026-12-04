@@ -19,6 +19,7 @@ from pyspark.sql.types import (
     TimestampType,
 )
 
+from medicitas_etl.extraction.batch_registry import RAW_BATCH_DDL
 from medicitas_etl.settings import PostgresSource
 
 ETL_RUN_DDL = """
@@ -130,6 +131,7 @@ class EtlRunStore:
             with conn:
                 with conn.cursor() as cur:
                     cur.execute(ETL_RUN_DDL)
+                    cur.execute(RAW_BATCH_DDL)
         finally:
             conn.close()
 
@@ -179,15 +181,16 @@ class EtlRunStore:
                             f"Another ETL run is already active: run_id={active[0]} dag_id={active[1]}"
                         )
 
-                    # 3. Determine recovery checkpoint (last committed window_cut from successful runs)
+                    # 3. Determine recovery checkpoint (last published raw batch, see raw_batch)
                     if explicit_after_seq is not None:
                         after_seq = int(explicit_after_seq)
                     else:
                         cur.execute(
                             """
-                            SELECT COALESCE(MAX(window_cut), 0)
-                            FROM public.etl_run
-                            WHERE status = 'success' AND window_cut IS NOT NULL
+                            SELECT GREATEST(
+                                COALESCE((SELECT MAX(window_cut) FROM public.raw_batch WHERE dataset = 'appointment'), 0),
+                                COALESCE((SELECT MAX(window_cut) FROM public.etl_run WHERE status = 'success'), 0)
+                            )
                             """
                         )
                         after_seq = int(cur.fetchone()[0])

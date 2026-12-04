@@ -12,7 +12,7 @@ from medicitas_etl.settings import PostgresSource
 Connect = Callable[[PostgresSource], Any]
 
 
-def _psycopg2_connect(source: PostgresSource) -> Any:
+def connect_postgres(source: PostgresSource) -> Any:
     import psycopg2
 
     return psycopg2.connect(
@@ -23,7 +23,7 @@ def _psycopg2_connect(source: PostgresSource) -> Any:
 
 
 class PostgresCutProvider:
-    def __init__(self, source: PostgresSource, connect: Connect = _psycopg2_connect) -> None:
+    def __init__(self, source: PostgresSource, connect: Connect = connect_postgres) -> None:
         self._source = source
         self._connect = connect
 

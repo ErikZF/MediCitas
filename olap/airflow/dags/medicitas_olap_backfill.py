@@ -101,7 +101,7 @@ with DAG(
         task_id="extract_appointments",
         bash_command=(
             f"PYTHONPATH={SPARK_JOBS_DIR} python {SPARK_JOBS_DIR}/extract_appointments.py "
-            "--after {{ ti.xcom_pull(task_ids='prepare_backfill_run')['after_seq'] }}"
+            "--after {{ ti.xcom_pull(task_ids='prepare_backfill_run')['after_seq'] }} --run-id '{{ run_id }}'"
         ),
     )
 

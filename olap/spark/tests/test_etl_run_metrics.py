@@ -25,8 +25,9 @@ from medicitas_etl.warehouse.transform_load import build_warehouse_frames
 class InMemoryEtlRunConn:
     """Minimal psycopg2-compatible in-memory stub for testing EtlRunStore state transitions."""
 
-    def __init__(self, rows: dict[str, dict[str, Any]]) -> None:
+    def __init__(self, rows: dict[str, dict[str, Any]], raw_cuts: list[int] | None = None) -> None:
         self._rows = rows
+        self._raw_cuts = raw_cuts or []
 
     def __enter__(self) -> InMemoryEtlRunConn:
         return self
@@ -39,6 +40,7 @@ class InMemoryEtlRunConn:
 
     def cursor(self) -> Any:
         rows = self._rows
+        raw_cuts = self._raw_cuts
 
         class Cursor:
             def __init__(self) -> None:
@@ -74,9 +76,9 @@ class InMemoryEtlRunConn:
                             self._result = [(rid, r["dag_id"])]
                             return
                     return
-                if "SELECT COALESCE(MAX(window_cut), 0)" in s:
+                if s.startswith("SELECT GREATEST("):
                     cuts = [r["window_cut"] for r in rows.values() if r["status"] == "success" and r["window_cut"] is not None]
-                    self._result = [(max(cuts) if cuts else 0,)]
+                    self._result = [(max(cuts + raw_cuts + [0]),)]
                     return
                 if "SELECT attempt_number FROM public.etl_run WHERE run_id = %s" in s:
                     (run_id,) = params
@@ -215,3 +217,18 @@ def test_transform_supports_date_range_filtering(spark) -> None:
     )
     ids = [r["appointment_id"] for r in frames["fact_appointment"].collect()]
     assert ids == ["a-dec"]
+
+
+def test_the_checkpoint_follows_the_published_raw_batches_even_if_the_warehouse_load_failed() -> None:
+    db_rows: dict[str, dict[str, Any]] = {}
+    raw_cuts: list[int] = []
+    now = [datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)]
+    source = PostgresSource("db", "olap_meta", "olap_meta", "secret")
+    store = EtlRunStore(source, connect=lambda _: InMemoryEtlRunConn(db_rows, raw_cuts), clock=lambda: now[0])
+
+    store.prepare_run("run-1", "medicitas_olap_pipeline")
+    raw_cuts.append(80)
+    store.fail_run("run-1", "transform failed after extraction")
+
+    now[0] += timedelta(minutes=1)
+    assert store.prepare_run("run-2", "medicitas_olap_pipeline").after_seq == 80

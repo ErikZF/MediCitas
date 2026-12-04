@@ -33,3 +33,17 @@ CREATE TABLE IF NOT EXISTS public.etl_run (
 
 CREATE INDEX IF NOT EXISTS idx_etl_run_status_started
     ON public.etl_run (status, started_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.raw_batch (
+    dataset        TEXT NOT NULL,
+    batch_id       TEXT NOT NULL,
+    window_after   BIGINT NOT NULL,
+    window_cut     BIGINT NOT NULL,
+    row_count      BIGINT NOT NULL,
+    extracted_at   TIMESTAMPTZ NOT NULL,
+    run_id         TEXT,
+    applied_at     TIMESTAMPTZ,
+    applied_run_id TEXT,
+    PRIMARY KEY (dataset, batch_id),
+    CHECK (window_after < window_cut)
+);
