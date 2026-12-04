@@ -64,23 +64,62 @@ ventana siguiente. Se conserva el último estado confirmado de cada cita, que es
 | Contrato | `extraction/appointment_schema.py` | Esquema explícito de 14 columnas. La consulta selecciona solo esas, así que `patient_id`, `cancel_reason` y los ids de usuarios no salen del OLTP (E2-10). `conform` falla si falta una columna y descarta las nuevas. |
 | `PostgresCutProvider` | `extraction/postgres_source.py` | `SELECT etl_freeze_cut()` con psycopg2 en autocommit (control, no datos). |
 | `JdbcAppointmentReader` | ídem | Lee la ventana con Spark JDBC, particionada por `change_seq`. |
-| `RawBatchWriter` | `extraction/raw_batch_writer.py` | Parquet + `manifest.json` escrito al final y de forma atómica. |
-| `extract_appointments` | `extraction/extract_appointments.py` | El caso de uso; depende solo de los tres puertos. |
+| `RawBatchWriter` | `extraction/raw_batch_writer.py` | Escribe en `_tmp/`, valida releyendo, agrega `manifest.json` y `_SUCCESS` y publica con un `rename` atómico. |
+| `RawBatchRegistry` | `extraction/batch_registry.py` | Tabla `olap_meta.public.raw_batch`: punto de control de extracción y estado de aplicación al warehouse. |
+| `extract_appointments` | `extraction/extract_appointments.py` | El caso de uso; depende solo de sus cuatro puertos. |
 
 Zona cruda:
 
 ```
+/data/medicitas/raw/appointment/_tmp/<batch_id>.<aleatorio>/      (preparación, nunca se lee)
 /data/medicitas/raw/appointment/<after:19>-<cut:19>/data/*.parquet
 /data/medicitas/raw/appointment/<after:19>-<cut:19>/manifest.json
+/data/medicitas/raw/appointment/<after:19>-<cut:19>/_SUCCESS
 ```
 
-Un lote está listo **si y solo si** existe su manifiesto. El manifiesto guarda el lote, la
-ventana, si es la carga inicial, las filas contadas **releyendo** el Parquet, el esquema y la hora.
-Volver a extraer la misma ventana reescribe la misma carpeta. Los timestamps se guardan
-como instantes UTC (`spark.sql.session.timeZone=UTC`).
+El manifiesto guarda el lote, la ventana, si es la carga inicial, las filas contadas **releyendo**
+el Parquet, el esquema y la hora. Los timestamps se guardan como instantes UTC
+(`spark.sql.session.timeZone=UTC`).
 
-Carga histórica e incremental usan el mismo camino: `--after 0` es la carga inicial y su corte
-es la frontera con la primera incremental (`--after <corte>`).
+## Lotes atómicos y punto de control (E2-2, E2-3, CA4)
+
+**Publicación atómica.** El lote se escribe completo en `_tmp/`. Antes de publicarlo se relee:
+el esquema persistido debe ser igual al extraído y las filas se cuentan desde el disco. Después
+se escriben `manifest.json` y `_SUCCESS`, y un solo `rename` mueve la carpeta a su nombre final.
+En un mismo sistema de archivos ese `rename` es atómico: un lector ve el lote entero o no lo ve.
+Si algo falla, la preparación se borra y no queda nada publicado.
+
+**Un lote completo no se sobrescribe.** Volver a extraer una ventana ya publicada devuelve su
+manifiesto sin tocar los archivos, que se conservan para auditoría. Una carpeta vieja sin
+`_SUCCESS` sí se reemplaza.
+
+**Dos estados separados** en `olap_meta.public.raw_batch` (una fila por lote):
+
+| Estado | Columna | Cuándo cambia |
+| --- | --- | --- |
+| Punto de control de extracción | `max(window_cut)` | Al registrar el lote, **después** de publicarlo y validarlo |
+| Aplicación al warehouse | `applied_at`, `applied_run_id` | En `etl_run_cli.py complete`, cuando el DAG terminó de cargar |
+
+Así una falla del warehouse no obliga a volver a extraer: el lote queda pendiente
+(`applied_at IS NULL`) y la siguiente corrida lo aplica.
+
+**Retomar.** Sin `--after`, el extractor empieza en el punto de control del registro. Un
+reintento de Airflow retoma después del último lote publicado y no repite ventanas. El backfill
+y `dag_run.conf.after_seq` pasan `--after` explícito. Si el corte resultara menor que el punto de
+control (el OLTP se recreó y `olap_meta` no), la ventana es inválida y el job falla en vez de
+omitir cambios.
+
+| Falla | Qué queda | Qué hace el reintento |
+| --- | --- | --- |
+| Durante la escritura | Solo `_tmp/` (lo borra el escritor o `prepare_and_recover_run`) | Extrae otra vez desde el mismo punto de control |
+| Entre `rename` y registro | Lote publicado, sin fila en `raw_batch` | Reextrae la misma ventana, encuentra el lote completo y lo registra |
+| En la transformación o la carga | Lote registrado y pendiente | Extrae solo lo nuevo; la carga lee también el lote pendiente |
+
+Carga histórica e incremental usan el mismo camino: la primera corrida parte de 0 y su corte es
+la frontera con la primera incremental.
+
+`etl_run_cli.py complete` toma la ventana y las filas de los lotes de **esa** corrida
+(`run_id`), no del último lote por nombre.
 
 ## Comandos
 
@@ -89,8 +128,11 @@ es la frontera con la primera incremental (`--after <corte>`).
 docker compose exec -T db_appointments sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < database/updates/appointments/upgrade-olap-versioning.sql
 
-# Carga histórica
+# Extracción desde el punto de control (la primera vez, carga histórica)
 docker compose exec airflow python /opt/airflow/spark_jobs/extract_appointments.py
+
+# Lotes extraídos y si el warehouse ya los aplicó
+docker compose exec airflow python /opt/airflow/spark_jobs/etl_run_cli.py batches
 
 # Pruebas del job (Spark local, Java 11 o 17)
 cd olap/spark && pip install -r requirements-dev.txt && python -m pytest
@@ -108,12 +150,13 @@ npm run test:all -- --no-e2e
 | ídem: cambios después del corte caen en la ventana siguiente; tabla vacía = 0; `lock_timeout` | E2-2 |
 | ídem: recepción reserva sin privilegios sobre la secuencia ni sobre el corte | E2-10 |
 | ídem: el upgrade rellena en orden de `updated_at`, sin tocarlo, y es repetible | E2-11 |
-| `olap/spark/tests`: ventana, contrato, ausencia de datos de pacientes, UTC, reescritura idéntica, ventana vacía, escritura fallida sin manifiesto | E2-1, E2-3, E2-10, CA3 |
+| `olap/spark/tests`: ventana, contrato, ausencia de datos de pacientes, UTC, ventana vacía | E2-1, E2-10 |
+| `test_extract_appointments.py`: publicación con `_SUCCESS`, falla de escritura o de `rename` sin lote ni avance, reintento sin pérdidas, lote publicado y no registrado, lote completo no sobrescrito | E2-3, CA3, CA4 |
+| `test_batch_registry.py` y `test_etl_run_metrics.py`: punto de control desde `raw_batch`, extracción y aplicación separadas, ventana de la corrida | E2-2, E2-3 |
 
 ## Límites de esta etapa
 
-- El punto de control todavía se pasa a mano (`--after`). Guardarlo después de validar el lote,
-  escribir en `_tmp` y retomar tras una falla corresponde a la tarjeta de carga incremental.
-- Las dimensiones (`clinics_db`, `users_db`) todavía no se extraen.
+- La transformación todavía lee todos los lotes completos y no solo los pendientes; la
+  reconstrucción por particiones corresponde a la tarjeta de publicación.
 - `olap-reader.sql` otorga permisos por tabla, incluidos `patient` y `app_user`, y trae la
   contraseña en el SQL: lo corrige la tarjeta "Endurecer cuenta ETL".
