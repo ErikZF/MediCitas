@@ -1,0 +1,9 @@
+clinic_id,appointment_id,status,source_version,scheduled_date_key,scheduled_month,rescheduled_from_id,rescheduled_to_id,professional_specialty_ids,lead_hours
+c-cr,appt-dup-exact,booked,1,20261120,2026-11,,,sp-card|sp-gen,48.000000
+c-cr,appt-dup-ver,attended,2,20261121,2026-11,,,sp-card|sp-gen,48.000000
+c-cr,appt-resched-new,booked,1,20261124,2026-11,appt-resched-orig,,sp-card|sp-gen,147.000000
+c-cr,appt-resched-orig,rescheduled,2,20261123,2026-11,,appt-resched-new,sp-card|sp-gen,147.000000
+c-cr,appt-scd2-v1,no_show,1,20261114,2026-11,,,sp-gen,99.000000
+c-cr,appt-scd2-v2,cancelled,2,20261122,2026-11,,,sp-card|sp-gen,147.000000
+c-cr,appt-tz-cr,attended,1,20261130,2026-11,,,sp-card|sp-gen,60.000000
+c-es,appt-tz-es,attended,1,20261201,2026-12,,,sp-gen,37.500000

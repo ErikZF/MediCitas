@@ -1,0 +1,38 @@
+# Airflow DAGs: Automatic Recovery, Range Backfills, Non-Overlapping Retries & `etl_run` Metrics
+
+**English** · [Español](olap-airflow-retries-metrics.es.md)
+
+Production hardening for MediCitas OLAP Airflow orchestration: automatic recovery after failures, date/sequence range reprocessing, non-overlapping retries, and persistent `etl_run` observability metrics.
+
+## Key Capabilities
+
+| Capability | Implementation |
+| --- | --- |
+| **Non-overlapping execution & retries** | Both DAGs set `max_active_runs=1` and acquire a PostgreSQL advisory-locked lease (`pg_advisory_xact_lock`) in `olap_meta.public.etl_run`, preventing overlaps between retries, scheduled runs, and backfills. |
+| **Automatic recovery** | `prepare_and_recover_run` resumes from the last committed `window_cut` in `etl_run`, auto-expires stale crashed leases (>30 min), and removes incomplete raw directories lacking `manifest.json`. |
+| **Exponential-backoff retries** | `retries=3`, `retry_delay=30s`, `retry_exponential_backoff=True`, `max_retry_delay=5m`, plus `on_failure_callback` that logs the error in `etl_run` and releases the lease. |
+| **Data range / backfill support** | Both `medicitas_olap_pipeline` and `medicitas_olap_backfill` accept `start_date`, `end_date` (`YYYY-MM-DD`), and `after_seq`, overwriting only the affected `scheduled_month` partitions via dynamic partition overwrite. |
+| **`etl_run` metrics** | Persisted in `olap_meta.public.etl_run` and mirrored into `wh.etl_run` (Spark/Hive Parquet) with `run_id`, `dag_id`, `mode`, `batch_id`, `attempt_number`, `status`, `started_at`, `finished_at`, `duration_seconds`, `window_after`, `window_cut`, `date_range_start`, `date_range_end`, `rows_extracted`, `rows_loaded`, and `error_message`. |
+
+## DAGs
+
+1. **`medicitas_olap_pipeline`** (`olap/airflow/dags/medicitas_olap_pipeline.py`): Scheduled every 15 minutes (`*/15 * * * *`).
+   `prepare_and_recover_run` → `[extract_appointments, extract_dimensions]` → `transform_and_load_warehouse` → `verify_warehouse_counts` → `finalize_etl_run_metrics`.
+2. **`medicitas_olap_backfill`** (`olap/airflow/dags/medicitas_olap_backfill.py`): On-demand range backfill DAG with UI parameters (`start_date`, `end_date`, `after_seq`).
+
+## Run & Verify
+
+```bash
+# Recreate airflow container so OLAP_META_* env vars are loaded
+docker compose --profile olap up -d airflow
+
+# Run the scheduled pipeline DAG
+docker compose exec airflow airflow dags test medicitas_olap_pipeline
+
+# Run a targeted date-range backfill
+docker compose exec airflow airflow dags test medicitas_olap_backfill \
+  --conf '{"start_date": "2026-11-01", "end_date": "2026-11-30", "after_seq": 0}'
+
+# Inspect etl_run metrics
+docker compose exec airflow bash -c "PYTHONPATH=/opt/airflow/spark_jobs python /opt/airflow/spark_jobs/etl_run_cli.py list"
+```

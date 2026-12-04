@@ -133,11 +133,16 @@ services:
       OLTP_USERS_DB: ${DB_USERS_NAME:-users_db}
       OLTP_READER_USER: ${OLAP_READER_USER}
       OLTP_READER_PASSWORD: ${OLAP_READER_PASSWORD}
+      OLAP_META_HOST: db_olap_meta
+      OLAP_META_DB: ${OLAP_META_DB}
+      OLAP_META_USER: ${OLAP_META_USER}
+      OLAP_META_PASSWORD: ${OLAP_META_PASSWORD}
       SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-1g}
     volumes:
       - olap_shared_data:/data/medicitas
       - ./olap/airflow/dags:/opt/airflow/dags
       - ./olap/spark/jobs:/opt/airflow/spark_jobs:ro
+      - ./olap/warehouse:/opt/airflow/warehouse:ro
       - ./olap/spark/conf/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
     depends_on:
       db_olap_meta:
