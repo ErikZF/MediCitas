@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from pyspark.sql import SparkSession
+from pyspark.sql import DataFrame, SparkSession
 
 from medicitas_etl.extraction.appointment_schema import RAW_APPOINTMENT_SCHEMA
 from medicitas_etl.extraction.dimensions import (
@@ -27,9 +27,8 @@ def _load_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def compare_control_dataset(spark: SparkSession, data_dir: Path) -> dict[str, Any]:
+def control_warehouse_frames(spark: SparkSession, data_dir: Path) -> dict[str, DataFrame]:
     raw_dir = data_dir / "raw"
-    exp_dir = data_dir / "expected"
 
     appts_raw = spark.read.schema(RAW_APPOINTMENT_SCHEMA).json(str(raw_dir / "appointment.jsonl"))
     clinics_raw = spark.read.schema(CLINIC_SCHEMA).json(str(raw_dir / "clinic.jsonl"))
@@ -37,7 +36,7 @@ def compare_control_dataset(spark: SparkSession, data_dir: Path) -> dict[str, An
     services_raw = spark.read.schema(SERVICE_SCHEMA).json(str(raw_dir / "service.jsonl"))
     profs_raw = spark.read.schema(PROFESSIONAL_SCD2_SCHEMA).json(str(raw_dir / "professional.jsonl"))
 
-    frames = build_warehouse_frames(
+    return build_warehouse_frames(
         appointments_raw=appts_raw,
         clinics_raw=clinics_raw,
         specialties_raw=specs_raw,
@@ -45,6 +44,11 @@ def compare_control_dataset(spark: SparkSession, data_dir: Path) -> dict[str, An
         professionals_raw=profs_raw,
         batch_id="control-dataset-v1",
     )
+
+
+def compare_control_dataset(spark: SparkSession, data_dir: Path) -> dict[str, Any]:
+    exp_dir = data_dir / "expected"
+    frames = control_warehouse_frames(spark, data_dir)
 
     # 1. Compare fact rows against expected_facts.csv
     actual_facts_df = (

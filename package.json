@@ -15,6 +15,7 @@
     "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
     "test": "npm run build:packages && npm run test --workspaces --if-present",
     "test:all": "node scripts/test-all.mjs",
+    "test:etapa2": "node scripts/test-etapa2.mjs",
     "test:e2e": "node scripts/test-all.mjs --only-e2e",
     "seed:generate": "node database/seed/generate.mjs",
     "seed:check": "node database/seed/generate.mjs --check"

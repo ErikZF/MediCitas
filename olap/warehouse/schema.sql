@@ -73,3 +73,47 @@ CREATE TABLE IF NOT EXISTS wh.etl_run (
   date_range_start STRING, date_range_end STRING,
   rows_extracted BIGINT, rows_loaded BIGINT, error_message STRING
 ) USING PARQUET;
+
+CREATE VIEW IF NOT EXISTS wh.v_last_successful_load AS
+SELECT MAX(finished_at) AS last_successful_load_at
+FROM wh.etl_run
+WHERE status = 'success';
+
+CREATE VIEW IF NOT EXISTS wh.v_kpi_appointment_status AS
+SELECT clinic_id, scheduled_date, scheduled_month,
+       professional_id, professional_name, service_id, service_name, status,
+       COUNT(*) AS appointment_count
+FROM wh.v_appointment_detail
+GROUP BY clinic_id, scheduled_date, scheduled_month,
+         professional_id, professional_name, service_id, service_name, status;
+
+CREATE VIEW IF NOT EXISTS wh.v_kpi_absence AS
+SELECT clinic_id, scheduled_date, scheduled_month,
+       professional_id, professional_name, service_id, service_name,
+       COUNT_IF(status = 'no_show') AS no_show_count,
+       COUNT_IF(status IN ('attended', 'no_show')) AS outcome_count,
+       COUNT_IF(status = 'no_show') / NULLIF(COUNT_IF(status IN ('attended', 'no_show')), 0) AS absence_rate
+FROM wh.v_appointment_detail
+GROUP BY clinic_id, scheduled_date, scheduled_month,
+         professional_id, professional_name, service_id, service_name;
+
+CREATE VIEW IF NOT EXISTS wh.v_kpi_cancellation AS
+SELECT clinic_id, scheduled_date, scheduled_month,
+       professional_id, professional_name, service_id, service_name,
+       COUNT_IF(status = 'cancelled') AS cancelled_count,
+       COUNT_IF(status IN ('booked', 'attended', 'no_show', 'cancelled')) AS effective_count,
+       COUNT_IF(status = 'cancelled')
+         / NULLIF(COUNT_IF(status IN ('booked', 'attended', 'no_show', 'cancelled')), 0) AS cancellation_rate
+FROM wh.v_appointment_detail
+GROUP BY clinic_id, scheduled_date, scheduled_month,
+         professional_id, professional_name, service_id, service_name;
+
+CREATE VIEW IF NOT EXISTS wh.v_kpi_lead_time AS
+SELECT clinic_id, scheduled_date, scheduled_month,
+       professional_id, professional_name, service_id, service_name,
+       SUM(CASE WHEN status <> 'rescheduled' THEN lead_hours END) AS lead_hours_sum,
+       COUNT(CASE WHEN status <> 'rescheduled' THEN lead_hours END) AS lead_hours_count,
+       AVG(CASE WHEN status <> 'rescheduled' THEN lead_hours END) AS average_lead_hours
+FROM wh.v_appointment_detail
+GROUP BY clinic_id, scheduled_date, scheduled_month,
+         professional_id, professional_name, service_id, service_name;
