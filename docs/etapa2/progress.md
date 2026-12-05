@@ -9,7 +9,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 
 | ID | Criterion | Pts | Status | Primary Gaps |
 | --- | --- | ---: | :---: | --- |
-| R1 | Batch extraction (`E2-1`–`E2-3`) | 12 | `[~]` | Run PostgreSQL versioning & tie-break E2E proof |
+| R1 | Batch extraction (`E2-1`–`E2-3`) | 12 | `[x]` | — |
 | R2 | Spark ETL (`E2-4`, `E2-5`) | 15 | `[x]` | — |
 | R3 | Airflow orchestration (`E2-6`) | 11 | `[~]` | Capture live DAG run + failure/retry recovery evidence |
 | R4 | Warehouse & KPIs (`E2-7`–`E2-9`) | 15 | `[~]` | Live dashboard refresh after a batch; English `warehouse.md` |
@@ -22,7 +22,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 ## 2. Requirements (`E2-1` – `E2-12` + SCD2)
 
 - `[x]` **E2-1 · Source data contract**: OLTP versioning (`database/appointments/init.sql`, `upgrade-olap-versioning.sql`), no physical deletes, extraction schema documented (`docs/olap-extraction.md`).
-- `[~]` **E2-2 · Incremental selection & checkpoint**: Window bounds and checkpoint-after-persist implemented (`window.py`, `extract_appointments.py`, `etl_run.py`). **Left**: run PostgreSQL versioning & concurrent tie-break integration test.
+- `[x]` **E2-2 · Incremental selection & checkpoint**: Window bounds and checkpoint-after-persist (`window.py`, `extract_appointments.py`, `batch_registry.py`); PostgreSQL tests prove the cut waits for late commits and that 40 bookings racing 5 cuts land in exactly one window (`appointment-versioning.test.ts`).
 - `[x]` **E2-3 · Recoverable raw batches**: Manifest-gated batches, incomplete writes ignored, replay tested (`raw_batch_writer.py`, `test_extract_appointments.py`).
 - `[x]` **E2-4 · Initial & incremental load**: Cutoff and checkpointed extraction; each run applies only pending batches and rebuilds only the affected months ([publication](../olap-publication.md), `test_publication.py`).
 - `[x]` **E2-5 · PySpark transformations & quarantine**: Explicit schema, TZ normalization, cross-run dedup, and version ordering (`transform_load.py`); rejected records with a reason in `wh.quarantine_appointment` ([quarantine](../olap-quarantine.md), `test_quarantine.py`).
@@ -44,7 +44,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 - `[x]` **CA5 · Quality & version ordering**: Out-of-order version protection & control CSV reconciliation pass; quarantine matches `expected_rejected.csv` exactly (`test_control_dataset.py`, `test_quarantine.py`).
 - `[~]` **CA6 · KPI reconciliation**: All 4 views, empty periods, null denominators, and lead time pass in Spark (`test_control_dataset.py`). **Left**: verify all 4 charts & refresh after a new batch in Superset.
 - `[~]` **CA7 · Clinic isolation**: `verify_isolation.py` checks restricted clinic accounts on datasets, tampered filters, `OR 1 = 1`, subqueries, cache keys, other dashboards and admin APIs; 67/67 locally on Superset 6.1.0, 20 failures with one RLS rule removed. **Left**: run it on the live stack.
-- `[ ]` **CA8 · Stage 1 regression & optimization**: Run `npm run test:all` (confirming concurrency, auth, RLS, cache pass) and reproduce the `E2-12` optimization benchmark.
+- `[~]` **CA8 · Stage 1 regression & optimization**: `E2-12` benchmark reproduced in two processes ([report](../olap-performance.md)); concurrent bookings during the cut tested. **Left**: run `npm run test:all` with the OLAP stack running.
 
 ## 4. Deliverables (Section 7)
 

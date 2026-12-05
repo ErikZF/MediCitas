@@ -155,6 +155,7 @@ npm run test:all -- --no-e2e
 | `appointment-versioning.test.ts`: version 1 on insert, +1 per change; forged values ignored | E2-1 |
 | same: the cut waits for the late commit `updated_at` would miss | E2-2, CA4 (concurrency) |
 | same: changes after the cut fall in the next window; empty table = 0; `lock_timeout` | E2-2 |
+| same: 40 bookings racing 5 cuts: no commit lands at or below a cut already taken, and each booking is in exactly one window | E2-2, CA8 |
 | same: reception books with no privilege on the sequence or the cut | E2-10 |
 | same: the upgrade backfills in `updated_at` order without touching it, and is repeatable | E2-11 |
 | `olap/spark/tests`: window, contract, no patient data, UTC, empty window | E2-1, E2-10 |

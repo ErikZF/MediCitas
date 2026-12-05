@@ -144,6 +144,44 @@ describe.skipIf(!url)('appointment versioning for OLAP extraction (E2-1, E2-2)',
     }
   });
 
+  test('bookings that race repeated cuts land in exactly one window (CA8)', async () => {
+    const cutter = await db.pool.connect();
+    const cuts: Array<{ cut: bigint; visible: number }> = [];
+    try {
+      const bookings = Promise.all(Array.from({ length: 40 }, () => book()));
+      for (let i = 0; i < 5; i += 1) {
+        const cut = await freezeCut(cutter);
+        const { rows } = await cutter.query<{ n: string }>(
+          'SELECT count(*) AS n FROM appointment WHERE change_seq <= $1', [cut.toString()]);
+        cuts.push({ cut, visible: Number(rows[0].n) });
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      const booked = await bookings;
+      cuts.push({ cut: await freezeCut(cutter), visible: booked.length });
+
+      for (let i = 1; i < cuts.length; i += 1) assert.ok(cuts[i].cut >= cuts[i - 1].cut);
+      for (const { cut, visible } of cuts) {
+        const { rows } = await db.pool.query<{ n: string }>(
+          'SELECT count(*) AS n FROM appointment WHERE change_seq <= $1', [cut.toString()]);
+        assert.equal(Number(rows[0].n), visible, `a booking committed at or below cut ${cut} after it was taken`);
+      }
+
+      const windows = new Map<string, number>();
+      const bounds = [0n, ...cuts.map(({ cut }) => cut)];
+      for (let i = 1; i < bounds.length; i += 1) {
+        const { rows } = await db.pool.query<Row>(
+          'SELECT appointment_id FROM appointment WHERE change_seq > $1 AND change_seq <= $2',
+          [bounds[i - 1].toString(), bounds[i].toString()],
+        );
+        for (const row of rows) windows.set(row.appointment_id, (windows.get(row.appointment_id) ?? 0) + 1);
+      }
+      assert.deepEqual([...windows.keys()].sort(), booked.map((row) => row.appointment_id).sort());
+      assert.ok([...windows.values()].every((count) => count === 1));
+    } finally {
+      cutter.release();
+    }
+  });
+
   test('changes after the cut fall in the next window', async () => {
     const before = await book();
     const cut = await freezeCut();

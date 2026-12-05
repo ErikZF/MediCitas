@@ -155,6 +155,7 @@ npm run test:all -- --no-e2e
 | `appointment-versioning.test.ts`: versión 1 al insertar, +1 por cambio; valores falsificados ignorados | E2-1 |
 | ídem: el corte espera a la confirmación tardía que `updated_at` perdería | E2-2, CA4 (concurrencia) |
 | ídem: cambios después del corte caen en la ventana siguiente; tabla vacía = 0; `lock_timeout` | E2-2 |
+| ídem: 40 reservas compiten con 5 cortes: ningún commit cae en o bajo un corte ya tomado, y cada reserva está en exactamente una ventana | E2-2, CA8 |
 | ídem: recepción reserva sin privilegios sobre la secuencia ni sobre el corte | E2-10 |
 | ídem: el upgrade rellena en orden de `updated_at`, sin tocarlo, y es repetible | E2-11 |
 | `olap/spark/tests`: ventana, contrato, ausencia de datos de pacientes, UTC, ventana vacía | E2-1, E2-10 |

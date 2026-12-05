@@ -9,7 +9,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 
 | ID | Criterio | Pts | Estado | Brechas principales |
 | --- | --- | ---: | :---: | --- |
-| R1 | Extracción por lotes (`E2-1`–`E2-3`) | 12 | `[~]` | Ejecutar prueba E2E de versionado y desempates en PostgreSQL |
+| R1 | Extracción por lotes (`E2-1`–`E2-3`) | 12 | `[x]` | — |
 | R2 | ETL con Spark (`E2-4`, `E2-5`) | 15 | `[x]` | — |
 | R3 | Orquestación con Airflow (`E2-6`) | 11 | `[~]` | Registrar ejecución real del DAG con falla y reintento |
 | R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Actualización del dashboard tras un lote en la pila; `warehouse.md` en inglés |
@@ -22,7 +22,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 ## 2. Requisitos (`E2-1` – `E2-12` + SCD2)
 
 - `[x]` **E2-1 · Datos de origen**: Versionado OLTP (`database/appointments/init.sql`, `upgrade-olap-versioning.sql`), sin borrado físico, esquema de extracción documentado (`docs/olap-extraction.es.md`).
-- `[~]` **E2-2 · Selección incremental y punto de control**: Límites de ventana y avance del punto de control tras persistir implementados (`window.py`, `extract_appointments.py`, `etl_run.py`). **Pendiente**: prueba de integración de versionado y desempates en PostgreSQL.
+- `[x]` **E2-2 · Selección incremental y punto de control**: Límites de ventana y avance del punto de control tras persistir (`window.py`, `extract_appointments.py`, `batch_registry.py`); pruebas en PostgreSQL demuestran que el corte espera los commits tardíos y que 40 reservas que compiten con 5 cortes caen en exactamente una ventana (`appointment-versioning.test.ts`).
 - `[x]` **E2-3 · Lotes recuperables**: Lotes validados por manifiesto, escrituras incompletas ignoradas y reprocesamiento probado (`raw_batch_writer.py`, `test_extract_appointments.py`).
 - `[x]` **E2-4 · Carga inicial e incremental**: Corte y extracción incremental; cada ejecución aplica solo los lotes pendientes y reconstruye solo los meses afectados ([publicación](../olap-publication.es.md), `test_publication.py`).
 - `[x]` **E2-5 · Transformaciones PySpark y cuarentena**: Esquema explícito, normalización de zonas horarias, deduplicación entre ejecuciones y control de versiones (`transform_load.py`); rechazados con motivo en `wh.quarantine_appointment` ([cuarentena](../olap-quarantine.es.md), `test_quarantine.py`).
@@ -44,7 +44,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[x]` **CA5 · Calidad y orden**: Control de versiones atrasadas y conciliación con CSV de control pasan; la cuarentena coincide exactamente con `expected_rejected.csv` (`test_control_dataset.py`, `test_quarantine.py`).
 - `[~]` **CA6 · Conciliación de KPIs**: Cuatro vistas, periodos vacíos, denominadores nulos y anticipación pasan en Spark (`test_control_dataset.py`). **Pendiente**: verificar los cuatro gráficos y su actualización tras un lote en Superset.
 - `[~]` **CA7 · Aislamiento por clínica**: `verify_isolation.py` prueba cuentas de clínica restringidas sobre datasets, filtros manipulados, `OR 1 = 1`, subconsultas, claves de caché, otros dashboards y APIs de administración; 67/67 en local con Superset 6.1.0 y 20 fallas al quitar una regla RLS. **Pendiente**: ejecutarlo en la pila.
-- `[ ]` **CA8 · Regresión Etapa 1 y medición**: Ejecutar `npm run test:all` (concurrencia, autenticación, RLS y caché) y reproducir el experimento de optimización `E2-12`.
+- `[~]` **CA8 · Regresión Etapa 1 y medición**: Experimento `E2-12` reproducido en dos procesos ([informe](../olap-performance.es.md)); reservas concurrentes durante el corte probadas. **Pendiente**: ejecutar `npm run test:all` con la pila OLAP encendida.
 
 ## 4. Entregables (Sección 7)
 
