@@ -138,6 +138,27 @@ Specialties assigned to a professional. PK: (`clinic_id`, `professional_id`, `sp
 
 FK (`clinic_id`, `professional_id`) to `professional`, with `ON DELETE CASCADE`.
 
+### `professional_history` (Stage 2)
+
+Professional versions for SCD2. PK: `history_id`; no physical FK. Triggers on
+`professional` and `professional_specialty` maintain validity intervals. RLS is forced;
+`olap_reader` can read it. See [SCD2](olap-professional-scd2.md).
+
+| Column | SQL type | Nullable | Meaning / relationship |
+| --- | --- | --- | --- |
+| `history_id` | `BIGSERIAL` | No | Version ID. |
+| `clinic_id` | `UUID` | No | Professional's clinic. |
+| `professional_id` | `UUID` | No | Stable professional identity. |
+| `full_name` | `VARCHAR(128)` | No | Name in this version. |
+| `is_active` | `BOOLEAN` | No | Status in this version. |
+| `specialty_ids` | `UUID[]` | No | Sorted specialties. |
+| `valid_from` | `TIMESTAMPTZ` | No | Inclusive start of validity. |
+| `valid_to` | `TIMESTAMPTZ` | Yes | Exclusive end; NULL identifies the current version. |
+| `last_txid` | `BIGINT` | No | Transaction that produced the version; groups changes from the same transaction. |
+
+CHECK: the end must follow the start. A partial unique index allows one open version
+per (`clinic_id`, `professional_id`).
+
 ### `patient`
 
 Patient record owned by one clinic. PK: (`clinic_id`, `patient_id`). UNIQUE: (`clinic_id`, `identification`).

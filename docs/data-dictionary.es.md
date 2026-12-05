@@ -138,6 +138,27 @@ Especialidades asignadas a un profesional. PK: (`clinic_id`, `professional_id`, 
 
 FK (`clinic_id`, `professional_id`) a `professional`, con `ON DELETE CASCADE`.
 
+### `professional_history` (Etapa 2)
+
+Versiones del profesional para SCD2. PK: `history_id`; sin FK física. Los triggers de
+`professional` y `professional_specialty` mantienen las vigencias. Tiene RLS forzado;
+`olap_reader` puede leerla. Véase [SCD2](olap-professional-scd2.es.md).
+
+| Columna | Tipo SQL | Nulo | Significado / relación |
+| --- | --- | --- | --- |
+| `history_id` | `BIGSERIAL` | No | ID de la versión. |
+| `clinic_id` | `UUID` | No | Clínica del profesional. |
+| `professional_id` | `UUID` | No | Identidad estable del profesional. |
+| `full_name` | `VARCHAR(128)` | No | Nombre en esta versión. |
+| `is_active` | `BOOLEAN` | No | Estado en esta versión. |
+| `specialty_ids` | `UUID[]` | No | Especialidades ordenadas. |
+| `valid_from` | `TIMESTAMPTZ` | No | Inicio inclusivo de vigencia. |
+| `valid_to` | `TIMESTAMPTZ` | Sí | Fin exclusivo; NULL identifica la versión vigente. |
+| `last_txid` | `BIGINT` | No | Transacción que generó la versión; permite agrupar cambios de la misma transacción. |
+
+CHECK: el fin debe ser posterior al inicio. Un índice único parcial permite una sola
+versión abierta por (`clinic_id`, `professional_id`).
+
 ### `patient`
 
 Ficha de paciente perteneciente a una clínica. PK: (`clinic_id`, `patient_id`). UNIQUE: (`clinic_id`, `identification`).

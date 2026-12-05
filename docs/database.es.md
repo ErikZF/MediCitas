@@ -70,8 +70,9 @@ flowchart TD
 
 [![Diagrama ER de MediCitas](er-diagram.es.drawio.png)](er-diagram.es.drawio.png)
 
-El modelo físico completo: cada tabla de las cuatro bases con sus columnas, tipos,
-llaves y las restricciones que hace cumplir el motor. La fuente es
+Los diagramas representan la Etapa 1 hasta el PR #51. No incluyen `version`, `change_seq`
+ni `professional_history`, agregados en Etapa 2 y descritos en el
+[diccionario actual](data-dictionary.es.md). La fuente del ER es
 [`er-diagram.drawio`](er-diagram.drawio); se abre en [draw.io](https://app.diagrams.net)
 (tiene una página en inglés y otra en español) y, después de un cambio, se exporta
 otra vez cada página como PNG.

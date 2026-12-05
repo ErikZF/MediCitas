@@ -10,7 +10,7 @@ Production hardening for MediCitas OLAP Airflow orchestration: automatic recover
 | --- | --- |
 | **Non-overlapping execution & retries** | Both DAGs set `max_active_runs=1` and acquire a PostgreSQL advisory-locked lease (`pg_advisory_xact_lock`) in `olap_meta.public.etl_run`, preventing overlaps between retries, scheduled runs, and backfills. |
 | **Automatic recovery** | `prepare_and_recover_run` resumes from the last published batch in `raw_batch` ([olap-extraction](olap-extraction.md)), auto-expires stale crashed leases (>30 min), and removes incomplete raw directories lacking `manifest.json`. |
-| **Exponential-backoff retries** | `retries=3`, `retry_delay=30s`, `retry_exponential_backoff=True`, `max_retry_delay=5m`, plus `on_failure_callback` that logs the error in `etl_run` and releases the lease. |
+| **Exponential-backoff retries** | Defaults: pipeline `retries=3`, backfill `retries=2`; both start at 30 s, use exponential backoff and cap at 5 min. Pipeline preparation uses 1 retry with a 15 s delay. `on_failure_callback` records the error in `etl_run` and releases the run lease. |
 | **Data range / backfill support** | Both `medicitas_olap_pipeline` and `medicitas_olap_backfill` accept `start_date`, `end_date` (`YYYY-MM-DD`), and `after_seq`, rebuilding only the affected `scheduled_month` partitions through the [publication protocol](olap-publication.md). |
 | **`etl_run` metrics** | Persisted in `olap_meta.public.etl_run` and mirrored into `wh.etl_run` (Spark/Hive Parquet) with `run_id`, `dag_id`, `mode`, `batch_id`, `attempt_number`, `status`, `started_at`, `finished_at`, `duration_seconds`, `window_after`, `window_cut`, `date_range_start`, `date_range_end`, `rows_extracted`, `rows_loaded`, and `error_message`. |
 

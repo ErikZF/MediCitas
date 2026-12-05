@@ -26,7 +26,7 @@ Operating guide for AI agents and contributors working in **MediCitas**.
 
 ## 3. Non-Negotiable Invariants
 
-1. **Database-per-service**: Services never query another service's database directly.
+1. **Database-per-service**: Each domain owns its database; business requests between domains use HTTP. Infrastructure exceptions are the audit relay (source `outbox` tables only, as `medicitas_relay`) and OLAP extraction (selected columns through read-only `olap_reader` accounts).
 2. **Multi-tenant isolation**: Tenant data is enforced with PostgreSQL Row-Level Security (RLS) and clinic claims from verified JWTs.
 3. **Zero-trust gateway**: `edge-gateway` forwards tokens; every domain service verifies the JWT and roles itself.
 4. **OLAP privacy & least privilege**: Patient PII is never extracted into or stored in the OLAP raw/warehouse layers; OLAP reads through dedicated `olap-reader` roles.

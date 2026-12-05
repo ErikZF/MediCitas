@@ -70,8 +70,9 @@ flowchart TD
 
 [![MediCitas ER diagram](er-diagram.drawio.png)](er-diagram.drawio.png)
 
-The full physical model: every table of the four databases with its columns, types,
-keys and the constraints the engine enforces. The source is
+The diagrams represent Stage 1 through PR #51. They omit `version`, `change_seq`
+and `professional_history`, added in Stage 2 and described in the
+[current dictionary](data-dictionary.md). The ER source is
 [`er-diagram.drawio`](er-diagram.drawio); open it in [draw.io](https://app.diagrams.net)
 (it has an English and a Spanish page) and export each page again as PNG after a change.
 
