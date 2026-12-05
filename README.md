@@ -161,6 +161,19 @@ on <http://localhost:8081> and Superset on <http://localhost:8088>. Spark Thrift
 | Airflow | 3.4.0 (Python 3.11) |
 | Superset | 6.1.0 |
 
+Measured with `docker stats --no-stream` on the team machine (15.49 GiB available to Docker), idle
+after a DAG run and the test suites:
+
+| Container | Memory | CPU |
+| --- | ---: | ---: |
+| `airflow` (Airflow + local PySpark) | 1.18 GiB | 5.9% |
+| `spark-thrift-server` | 1.02 GiB | 0.2% |
+| `hive-metastore` | 346 MiB | 0.1% |
+| `superset` | 235 MiB | 0.0% |
+| `db_olap_meta` | 180 MiB | 4.8% |
+| OLAP stack total | 2.94 GiB | |
+| Whole stack, Stage 1 included (16 containers) | 3.92 GiB | |
+
 ```bash
 cd olap/spark && pip install -r requirements-dev.txt && python -m pytest   # PySpark suite
 npm run test:all                                                           # Stage 1 regression, versioning, ETL account

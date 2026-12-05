@@ -163,6 +163,19 @@ y la interfaz de Spark en 4040.
 | Airflow | 3.4.0 (Python 3.11) |
 | Superset | 6.1.0 |
 
+Medido con `docker stats --no-stream` en la máquina del equipo (15,49 GiB disponibles para Docker),
+en reposo después de una corrida del DAG y de las suites de pruebas:
+
+| Contenedor | Memoria | CPU |
+| --- | ---: | ---: |
+| `airflow` (Airflow + PySpark local) | 1,18 GiB | 5,9 % |
+| `spark-thrift-server` | 1,02 GiB | 0,2 % |
+| `hive-metastore` | 346 MiB | 0,1 % |
+| `superset` | 235 MiB | 0,0 % |
+| `db_olap_meta` | 180 MiB | 4,8 % |
+| Total de la pila OLAP | 2,94 GiB | |
+| Pila completa, con la Etapa 1 (16 contenedores) | 3,92 GiB | |
+
 ```bash
 cd olap/spark && pip install -r requirements-dev.txt && python -m pytest   # suite PySpark
 npm run test:all                                                           # regresión de Etapa 1, versionado, cuenta ETL
