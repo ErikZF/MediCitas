@@ -1,0 +1,96 @@
+{
+  "clinic": "00000000-0000-4000-8000-000000000001",
+  "month": "2026-11",
+  "where": "clinic_id = '00000000-0000-4000-8000-000000000001' AND scheduled_date >= DATE '2026-11-01' AND scheduled_date < DATE '2026-12-01'",
+  "warmup_seconds": {
+    "baseline": 5.112,
+    "month_pruning": 3.709
+  },
+  "variants": {
+    "baseline": {
+      "runs": [
+        3.658,
+        3.698,
+        3.246,
+        2.929,
+        2.853
+      ],
+      "median": 3.246,
+      "mean": 3.277,
+      "stdev": 0.395,
+      "min": 2.853,
+      "max": 3.698,
+      "fact_scan": {
+        "files": 384,
+        "partitions": 96,
+        "bytes": 21129868
+      }
+    },
+    "month_pruning": {
+      "runs": [
+        3.104,
+        3.005,
+        2.55,
+        2.458,
+        2.86
+      ],
+      "median": 2.86,
+      "mean": 2.795,
+      "stdev": 0.282,
+      "min": 2.458,
+      "max": 3.104,
+      "fact_scan": {
+        "files": 16,
+        "partitions": 4,
+        "bytes": 878252
+      }
+    }
+  },
+  "same_dashboard_results": true,
+  "same_kpi_views": true,
+  "dashboard_results": [
+    [
+      [
+        "attended",
+        1159
+      ],
+      [
+        "booked",
+        391
+      ],
+      [
+        "cancelled",
+        406
+      ],
+      [
+        "no_show",
+        388
+      ],
+      [
+        "rescheduled",
+        415
+      ]
+    ],
+    [
+      [
+        0.25080801551389786
+      ]
+    ],
+    [
+      [
+        0.17320819112627986
+      ]
+    ],
+    [
+      [
+        562.5972696245734
+      ]
+    ]
+  ],
+  "environment": {
+    "cores": 4,
+    "machine_cpus": 4,
+    "python": "3.10.12",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35"
+  }
+}

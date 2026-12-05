@@ -1,0 +1,22 @@
+{
+  "params": {
+    "appointments": 200000,
+    "seed": 42,
+    "clinics": 3,
+    "professionals_per_clinic": 8,
+    "services_per_clinic": 6,
+    "months": 24
+  },
+  "load_seconds": 78.17,
+  "facts": 200000,
+  "quarantined": 0,
+  "months": 24,
+  "fact_files": 96,
+  "fact_bytes": 5282467,
+  "environment": {
+    "cores": 4,
+    "machine_cpus": 4,
+    "python": "3.10.12",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35"
+  }
+}

@@ -14,7 +14,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 | R3 | Airflow orchestration (`E2-6`) | 11 | `[~]` | Capture live DAG run + failure/retry recovery evidence |
 | R4 | Warehouse & KPIs (`E2-7`–`E2-9`) | 15 | `[~]` | Live dashboard refresh after a batch; English `warehouse.md` |
 | R5 | Quality, security & tests (`E2-10`, `CA7`–`CA8`) | 7 | `[~]` | Run `verify_isolation.py` on the live stack (`CA7`); `CA8` |
-| R6 | Measured optimization (`E2-12`) | 5 | `[ ]` | Tunable perf dataset generator, 3-run before/after benchmark & report |
+| R6 | Measured optimization (`E2-12`) | 5 | `[x]` | — |
 | R7 | SCD Type 2 (`dim_professional`) | 5 | `[~]` | Run `verify_scd2_e2e.mjs` against live stack |
 | R8 | Argumentation & defense | 15 | `[ ]` | Individual defense prep (trace, alternatives, failure effects, limits) |
 | R9 | Professionalism & delivery (`E2-11`, Deliverables) | 15 | `[~]` | Clean-install check, Stage 1 git tag, Stage 2 README, video, Stage 2 AI declaration |
@@ -32,7 +32,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 - `[~]` **E2-9 · Four KPIs & Superset dashboard**: Four Spark SQL views + `v_last_successful_load` + control reconciliation (`test_control_dataset.py`) + Superset dashboard (`provision_kpi_dashboard.py`, published automatically); no data cache and the publication gate, so no stale or partial results ([Superset](../olap-superset-security.md#cache-and-freshness)). **Left**: verify live dashboard refresh after a new batch.
 - `[~]` **E2-10 · Isolation & privacy**: Synthetic data, PII excluded/tested; ETL account `olap_reader` with column-level grants, no PII tables, read only, password from the environment ([ETL account](../olap-extraction.md#etl-account-olap_reader-e2-10), `olap-reader.test.ts`). Superset clinic accounts with a viewer role (no SQL Lab, Explore or editing), one role and RLS rule per clinic on all five datasets ([Superset](../olap-superset-security.md)). **Left**: run `verify_isolation.py` on the live stack.
 - `[~]` **E2-11 · Reproducible local execution**: `olap/docker-compose.yml` with persistent volumes; `warehouse-init` and `superset-init` create the schema, dashboard, roles, RLS and accounts on `up` ([Superset](../olap-superset-security.md#startup-order)). **Left**: verify a clean install; document exact versions, ports, machine resources, and full start/load/test/clean commands.
-- `[ ]` **E2-12 · Measured optimization**: Choose one Spark transform or Spark SQL query, identify bottleneck from plan/metrics, run ≥3 controlled executions per variant with equivalent outputs, and document timings, volume, cache/warmup, dispersion, and limits.
+- `[x]` **E2-12 · Measured optimization**: Dashboard KPI queries read every month; joining `dim_date` on `scheduled_month` enables dynamic partition pruning: identical results, 24× fewer bytes, median −12% to −15% over 2 processes × 5 runs on 200,000 generated appointments ([report](../olap-performance.md), `olap/perf/`).
 - `[~]` **SCD2 · `dim_professional` history (3-person module)**: Surrogate keys, non-overlapping validity ranges, creation-time join, idempotency verified in Spark (`scd2.py`, `test_professional_scd2.py`). **Left**: run live API + DAG E2E verification (`verify_scd2_e2e.mjs`).
 
 ## 3. Acceptance Criteria (`CA1` – `CA8`)
@@ -50,7 +50,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 
 - `[~]` **D1 · Code & version tags**: Tag Stage 1 baseline commit and final Stage 2 commit; ensure delivery excludes `node_modules`, `.venv`, real secrets, and generated data volumes.
 - `[~]` **D2 · Markdown documentation**: Update `README.md`/`README.es.md` for Stage 2, add Stage 2 architecture diagram, publish/recovery protocol doc, RLS security doc, English `docs/warehouse.md`, optimization report, and finalize `docs/etapa2/pruebas.md` matrix.
-- `[~]` **D3 · Verifiable results**: Control dataset + expected CSVs exist (`olap/control-dataset/`); add performance generator params/seed, Stage 2 test reports/logs, and automated Superset exports.
+- `[~]` **D3 · Verifiable results**: Control dataset + expected CSVs exist (`olap/control-dataset/`); performance generator with seed and raw results (`olap/perf/`); add Stage 2 test reports/logs and automated Superset exports.
 - `[ ]` **D4 · Demo video (≤ 10 min)**: Record OLTP operation → Superset KPI, dashboard filters, DAG run, duplicate-free replay, and interrupted-load recovery; link from README.
 - `[~]` **D5 · AI usage declaration**: Update `README.md`/`README.es.md` declaration to cover Stage 2 tools, affected parts, and team verifications.
 

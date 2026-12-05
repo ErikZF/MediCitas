@@ -49,6 +49,7 @@ JOIN wh.dim_clinic c ON f.clinic_key = c.clinic_key
 JOIN wh.dim_professional p ON f.professional_key = p.professional_key
 JOIN wh.dim_service s ON f.service_key = s.service_key
 JOIN wh.dim_date d ON f.scheduled_date_key = d.date_key
+  AND f.scheduled_month = date_format(d.calendar_date, 'yyyy-MM')
 CROSS JOIN wh.v_publication_gate g
 WHERE g.is_open;
 

@@ -14,7 +14,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 | R3 | Orquestación con Airflow (`E2-6`) | 11 | `[~]` | Registrar ejecución real del DAG con falla y reintento |
 | R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Actualización del dashboard tras un lote en la pila; `warehouse.md` en inglés |
 | R5 | Calidad, seguridad y pruebas (`E2-10`, `CA7`–`CA8`) | 7 | `[~]` | Ejecutar `verify_isolation.py` en la pila (`CA7`); `CA8` |
-| R6 | Optimización medida (`E2-12`) | 5 | `[ ]` | Generador de rendimiento configurable, experimento (≥3 corridas por variante) e informe |
+| R6 | Optimización medida (`E2-12`) | 5 | `[x]` | — |
 | R7 | SCD tipo 2 (`dim_professional`) | 5 | `[~]` | Ejecutar `verify_scd2_e2e.mjs` contra la pila activa |
 | R8 | Argumentación y defensa | 15 | `[ ]` | Preparación individual de defensa (recorrido, alternativas, fallas, límites) |
 | R9 | Profesionalidad y entrega (`E2-11`, Entregables) | 15 | `[~]` | Verificar instalación limpia, tag de Etapa 1, README de Etapa 2, video y declaración de IA |
@@ -32,7 +32,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[~]` **E2-9 · Cuatro indicadores y dashboard Superset**: Cuatro vistas Spark SQL + `v_last_successful_load` + conciliación con control (`test_control_dataset.py`) + dashboard Superset (`provision_kpi_dashboard.py`, publicado automáticamente); sin caché de datos y con la compuerta de publicación, así que no hay resultados viejos ni parciales ([Superset](../olap-superset-security.es.md#caché-y-frescura)). **Pendiente**: verificar la actualización del dashboard tras un nuevo lote.
 - `[~]` **E2-10 · Aislamiento y privacidad**: Datos sintéticos, sin PII en extracción/warehouse; cuenta ETL `olap_reader` con permisos por columna, sin tablas con PII, de solo lectura y con contraseña desde el entorno ([cuenta ETL](../olap-extraction.es.md#cuenta-etl-olap_reader-e2-10), `olap-reader.test.ts`). Cuentas de clínica en Superset con un rol de lectura (sin SQL Lab, Explore ni edición), un rol y una regla RLS por clínica sobre los cinco datasets ([Superset](../olap-superset-security.es.md)). **Pendiente**: ejecutar `verify_isolation.py` en la pila.
 - `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)). **Pendiente**: verificar una instalación limpia; documentar versiones, puertos, recursos de máquina y comandos completos.
-- `[ ]` **E2-12 · Optimización medida**: Elegir una transformación Spark o consulta Spark SQL, identificar cuello de botella con plan/métricas, ejecutar ≥3 corridas controladas por variante con resultados equivalentes y documentar tiempos, volumen, caché/calentamiento, dispersión y límites.
+- `[x]` **E2-12 · Optimización medida**: Las consultas del dashboard leían todos los meses; unir `dim_date` también por `scheduled_month` activa la poda dinámica de particiones: mismos resultados, 24 veces menos bytes y mediana entre 12 y 15 % menor en 2 procesos × 5 corridas sobre 200 000 citas generadas ([informe](../olap-performance.es.md), `olap/perf/`).
 - `[~]` **SCD2 · Historia de `dim_professional` (módulo de tres)**: Claves sustitutas, vigencias sin solapes, asociación por fecha de creación e idempotencia probados en Spark (`scd2.py`, `test_professional_scd2.py`). **Pendiente**: ejecutar verificación E2E en pila activa (`verify_scd2_e2e.mjs`).
 
 ## 3. Criterios de aceptación (`CA1` – `CA8`)
@@ -50,7 +50,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 
 - `[~]` **D1 · Código y versiones**: Crear tag de Etapa 1 y tag final de Etapa 2; asegurar paquete limpio sin `node_modules`, `.venv`, secretos reales ni volúmenes generados.
 - `[~]` **D2 · Documentación Markdown**: Actualizar `README.md`/`README.es.md` para Etapa 2, agregar diagrama de arquitectura de Etapa 2, protocolo de publicación/recuperación, política RLS, `docs/warehouse.md` en inglés, informe de rendimiento y cerrar matriz en `docs/etapa2/pruebas.es.md`.
-- `[~]` **D3 · Resultados verificables**: Conjunto de control + CSV esperados listos (`olap/control-dataset/`); agregar parámetros/semilla del generador de rendimiento, reportes/logs de pruebas de Etapa 2 y exportaciones automatizadas de Superset.
+- `[~]` **D3 · Resultados verificables**: Conjunto de control + CSV esperados listos (`olap/control-dataset/`); generador de rendimiento con semilla y resultados crudos (`olap/perf/`); agregar reportes/logs de pruebas de Etapa 2 y exportaciones automatizadas de Superset.
 - `[ ]` **D4 · Video (≤ 10 min)**: Mostrar operación OLTP → KPI en Superset, filtros, DAG, repetición sin duplicados y recuperación de carga interrumpida; enlazar desde el README.
 - `[~]` **D5 · Declaración de uso de IA**: Actualizar la declaración en `README.md`/`README.es.md` incluyendo herramientas, partes trabajadas y verificaciones de Etapa 2.
 

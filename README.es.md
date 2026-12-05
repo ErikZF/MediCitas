@@ -157,6 +157,7 @@ elimina sus contenedores y volúmenes. Opciones, resultados registrados y límit
 | CI/CD | [docs/ci-cd.es.md](docs/ci-cd.es.md) | [docs/ci-cd.md](docs/ci-cd.md) |
 | Cuarentena de citas (Etapa 2) | [docs/olap-quarantine.es.md](docs/olap-quarantine.es.md) | [docs/olap-quarantine.md](docs/olap-quarantine.md) |
 | Publicación por particiones (Etapa 2) | [docs/olap-publication.es.md](docs/olap-publication.es.md) | [docs/olap-publication.md](docs/olap-publication.md) |
+| Optimización medida (Etapa 2) | [docs/olap-performance.es.md](docs/olap-performance.es.md) | [docs/olap-performance.md](docs/olap-performance.md) |
 | Cuentas por clínica y RLS en Superset (Etapa 2) | [docs/olap-superset-security.es.md](docs/olap-superset-security.es.md) | [docs/olap-superset-security.md](docs/olap-superset-security.md) |
 | Despliegue en Kubernetes | [deploy/README.es.md](deploy/README.es.md) | [deploy/README.md](deploy/README.md) |
 | Capa de datos `@medicitas/db` | [packages/db/README.es.md](packages/db/README.es.md) | [packages/db/README.md](packages/db/README.md) |
