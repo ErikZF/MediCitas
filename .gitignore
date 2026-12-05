@@ -10,6 +10,8 @@ test-results/
 # Postman: version only safe examples, never a populated local environment.
 /postman/environments/*
 !/postman/environments/*.example.postman_environment.json
+/postman/collections/MediCitas - Demo/environments/*
+!/postman/collections/MediCitas - Demo/environments/MediCitas - LOCAL EXAMPLE.yml
 
 __pycache__/
 *.py[cod]
