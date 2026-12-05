@@ -15,7 +15,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 | R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Actualización del dashboard tras un lote en la pila |
 | R5 | Calidad, seguridad y pruebas (`E2-10`, `CA7`–`CA8`) | 7 | `[x]` | — |
 | R6 | Optimización medida (`E2-12`) | 5 | `[x]` | — |
-| R7 | SCD tipo 2 (`dim_professional`) | 5 | `[~]` | Ejecutar `verify_scd2_e2e.mjs` contra la pila activa |
+| R7 | SCD tipo 2 (`dim_professional`) | 5 | `[x]` | — |
 | R8 | Argumentación y defensa | 15 | `[~]` | Cada integrante ensaya la defensa individual |
 | R9 | Profesionalidad y entrega (`E2-11`, Entregables) | 15 | `[~]` | Instalación limpia con recursos medidos, tags de git, video |
 
@@ -33,12 +33,12 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[x]` **E2-10 · Aislamiento y privacidad**: Datos sintéticos, sin PII en extracción/warehouse; cuenta ETL `olap_reader` con permisos por columna, sin tablas con PII, de solo lectura y con contraseña desde el entorno ([cuenta ETL](../olap-extraction.es.md#cuenta-etl-olap_reader-e2-10), `olap-reader.test.ts`). Cuentas de clínica en Superset con un rol de lectura (sin SQL Lab, Explore ni edición), un rol y una regla RLS por clínica sobre los cinco datasets ([Superset](../olap-superset-security.es.md)); `verify_isolation.py` pasó 67/67 en la pila.
 - `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)); versiones, puertos y comandos de arranque, carga, pruebas y limpieza en el [README](../../README.es.md#etapa-2--olap). recursos medidos en el README. **Pendiente**: verificar una instalación limpia desde volúmenes vacíos.
 - `[x]` **E2-12 · Optimización medida**: Las consultas del dashboard leían todos los meses; unir `dim_date` también por `scheduled_month` activa la poda dinámica de particiones: mismos resultados, 24 veces menos bytes y mediana entre 12 y 15 % menor en 2 procesos × 5 corridas sobre 200 000 citas generadas ([informe](../olap-performance.es.md), `olap/perf/`).
-- `[~]` **SCD2 · Historia de `dim_professional` (módulo de tres)**: Claves sustitutas, vigencias sin solapes, asociación por fecha de creación e idempotencia probados en Spark (`scd2.py`, `test_professional_scd2.py`). **Pendiente**: ejecutar verificación E2E en pila activa (`verify_scd2_e2e.mjs`).
+- `[x]` **SCD2 · Historia de `dim_professional` (módulo de tres)**: Claves sustitutas, vigencias sin solapes, asociación por fecha de creación e idempotencia probadas en Spark (`scd2.py`, `test_professional_scd2.py`); `verify_scd2_e2e.mjs` pasa en la pila, y los volúmenes existentes obtienen la historia con `upgrade-professional-history.sql` ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 
 ## 3. Criterios de aceptación (`CA1` – `CA8`)
 
 - `[ ]` **CA1 · Instalación limpia y persistencia**: Arranque limpio con comandos documentados, carga inicial + DAG + consultas, reinicio de Spark/Hive/Superset verificando persistencia de tablas y dashboard.
-- `[~]` **CA2 · Recorrido real OLTP → OLAP**: Pruebas de reprogramación en Spark pasan (`test_rescheduled_ca2.py`). **Pendiente**: recorrido E2E con API (crear/cancelar/finalizar y reprogramar) + DAG (`verify_reschedule_e2e.mjs`).
+- `[x]` **CA2 · Recorrido real OLTP → OLAP**: Pruebas de reprogramación en Spark pasan (`test_rescheduled_ca2.py`); `verify_reschedule_e2e.mjs` reserva, reprograma y cancela por la API, corre el DAG y comprueba enlaces y tasa de cancelación en la pila ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 - `[x]` **CA3 · Repetición / idempotencia**: Repetición de lote y del mismo cambio publicado verificada en Spark (`test_extract_appointments.py`, `test_publication.py`); una repetición completa por el DAG (`after_seq = 0`) mantiene 1035 hechos para 1035 citas ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 - `[x]` **CA4 · Recuperación ante fallas**: Interrupción de extracción, de registro y del lock probadas; una prueba interrumpe la publicación de una partición y verifica consultas bloqueadas hasta recuperar sin perder citas ajenas al lote (`test_extract_appointments.py`, `test_etl_run_metrics.py`, `test_publication.py`).
 - `[x]` **CA5 · Calidad y orden**: Control de versiones atrasadas y conciliación con CSV de control pasan; la cuarentena coincide exactamente con `expected_rejected.csv` (`test_control_dataset.py`, `test_quarantine.py`).
@@ -56,6 +56,6 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 
 ## 5. Lo que falta
 
-1. En la pila: actualización del dashboard tras un lote (`CA6`, `E2-9`), `verify_reschedule_e2e.mjs` (`CA2`) y `verify_scd2_e2e.mjs` (`SCD2`).
+1. En la pila: actualización del dashboard tras un lote, vista con una cuenta de clínica (`CA6`, `E2-9`).
 2. Instalación limpia desde un volumen vacío y prueba de reinicio (`CA1`, `E2-11`), registrando `docker stats` para los recursos.
 3. Tags de git para la Etapa 1 y la Etapa 2 (`D1`), el video (`D4`) y el ensayo de defensa (`R8`).
