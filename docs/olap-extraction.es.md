@@ -128,7 +128,7 @@ la frontera con la primera incremental.
 docker compose exec -T db_appointments sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < database/updates/appointments/upgrade-olap-versioning.sql
 
-# Bases existentes: volver a aplicar la cuenta ETL (misma OLAP_READER_PASSWORD que olap/.env)
+# Bases existentes: volver a aplicar la cuenta ETL (misma OLAP_READER_PASSWORD que el .env raíz)
 docker compose up -d db_appointments db_clinics db_users
 for db in appointments clinics users; do
   docker compose exec -T db_$db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \

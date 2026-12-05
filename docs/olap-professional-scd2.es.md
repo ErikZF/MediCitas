@@ -38,9 +38,8 @@ foreach ($f in 'updates/users/upgrade-professional-history.sql', 'users/olap-rea
 
 ```bash
 # 1. Ejecutar pruebas unitarias de PySpark
-docker run --rm -v "$PWD/olap/spark:/work" -w /work medicitas-airflow:latest \
-  bash -c "pip install -q pytest && PYTHONPATH=jobs pytest -v tests/test_professional_scd2.py"
+npm run test:etapa2 -- --docker -k professional_scd2
 
 # 2. Ejecutar verificación E2E en vivo (reserva antes/después del cambio de especialidad y valida el warehouse)
-node olap/spark/scripts/verify_scd2_e2e.mjs
+node --env-file=.env olap/spark/scripts/verify_scd2_e2e.mjs
 ```

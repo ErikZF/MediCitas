@@ -48,8 +48,8 @@ docker compose exec airflow airflow dags test medicitas_olap_pipeline
 # 3. Provision and verify the first Superset chart (http://localhost:8088)
 docker compose exec superset python /app/superset_bootstrap/provision_first_chart.py --verify
 
-# 4. Run PySpark unit tests inside the Airflow container
-docker compose exec airflow bash -c "cd /opt/airflow/spark_jobs && PYTHONPATH=. pytest"
+# 4. Run the PySpark suite in an isolated container
+npm run test:etapa2 -- --docker
 ```
 
 After running step 3, open `http://localhost:8088/superset/dashboard/medicitas-olap-overview/` (default credentials in `.env`: `admin` / `admin`) to view the **Appointments by Status** chart showing exact totals per status (`booked`, `attended`, `no_show`, `cancelled`, `rescheduled`).

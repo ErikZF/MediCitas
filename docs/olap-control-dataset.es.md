@@ -26,15 +26,17 @@ Dataset de control pequeño y determinista para validar las transformaciones OLA
 
 ## Ejecución y Verificación
 
+Ejecute desde la raíz. El comparador usa la imagen `medicitas-airflow:local`, construida por `docker compose --profile olap build airflow`.
+
 ```bash
 # 1. Verificar que los JSONL y CSVs esperados coinciden con el generador determinista
 python3 olap/control-dataset/generate_control_dataset.py --check
 
 # 2. Ejecutar el comparador Spark contra los CSVs independientes
-docker run --rm -v "$PWD/olap:/olap" -w /olap/spark medicitas-airflow:latest \
-  bash -c "PYTHONPATH=jobs python /olap/control-dataset/compare_control_output.py"
+docker run --rm --entrypoint python -v "$PWD/olap:/olap:ro" -w /tmp \
+  -e PYTHONPATH=/olap/spark/jobs medicitas-airflow:local \
+  /olap/control-dataset/compare_control_output.py
 
 # 3. Ejecutar toda la suite de pruebas PySpark incluyendo test_control_dataset.py
-docker run --rm -v "$PWD/olap:/olap" -w /olap/spark medicitas-airflow:latest \
-  bash -c "pip install -q pytest && PYTHONPATH=jobs pytest -v"
+npm run test:etapa2 -- --docker
 ```

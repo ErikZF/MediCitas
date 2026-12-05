@@ -26,15 +26,17 @@ Small, deterministic control dataset designed to verify MediCitas OLAP transform
 
 ## Run & Verify
 
+Run from the repository root. The comparator uses `medicitas-airflow:local`, built by `docker compose --profile olap build airflow`.
+
 ```bash
 # 1. Verify committed raw JSONL & expected CSVs are deterministic and up-to-date
 python3 olap/control-dataset/generate_control_dataset.py --check
 
 # 2. Run Spark comparator against the independent expected CSVs
-docker run --rm -v "$PWD/olap:/olap" -w /olap/spark medicitas-airflow:latest \
-  bash -c "PYTHONPATH=jobs python /olap/control-dataset/compare_control_output.py"
+docker run --rm --entrypoint python -v "$PWD/olap:/olap:ro" -w /tmp \
+  -e PYTHONPATH=/olap/spark/jobs medicitas-airflow:local \
+  /olap/control-dataset/compare_control_output.py
 
 # 3. Run full PySpark test suite including test_control_dataset.py
-docker run --rm -v "$PWD/olap:/olap" -w /olap/spark medicitas-airflow:latest \
-  bash -c "pip install -q pytest && PYTHONPATH=jobs pytest -v"
+npm run test:etapa2 -- --docker
 ```

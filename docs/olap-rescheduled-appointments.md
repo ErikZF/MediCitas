@@ -18,11 +18,10 @@ $$\text{cancellation\_rate} = \frac{\text{COUNT}(\text{status} = \text{'cancelle
 
 ```bash
 # 1. Run PySpark unit tests (bidirectional chain + KPI math)
-docker run --rm -v "$PWD/olap/spark:/work" -w /work medicitas-airflow:latest \
-  bash -c "pip install -q pytest && PYTHONPATH=jobs pytest -v tests/test_rescheduled_ca2.py"
+npm run test:etapa2 -- --docker -k rescheduled_ca2
 
 # 2. Run live End-to-End API -> OLTP -> Airflow ETL -> Warehouse verification
-node olap/spark/scripts/verify_reschedule_e2e.mjs
+node --env-file=.env olap/spark/scripts/verify_reschedule_e2e.mjs
 ```
 
 The E2E script books an appointment via `POST /appointments`, reschedules it via `POST /appointments/:id/reschedule`, books and cancels another appointment via `POST /appointments/:id/cancel`, runs `medicitas_olap_pipeline`, and asserts exact `rescheduled_from_id`/`rescheduled_to_id` links and exact Cancellation Rate math in `wh.v_cancellation_kpi`.
