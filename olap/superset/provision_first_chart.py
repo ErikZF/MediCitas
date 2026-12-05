@@ -76,6 +76,15 @@ class SupersetClient:
         }
         return self._raw_request(method, path, payload=payload, headers=headers)
 
+    def status(self, method: str, path: str, payload: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
+        try:
+            return 200, self.request(method, path, payload)
+        except RuntimeError as exc:
+            cause = exc.__cause__
+            if isinstance(cause, urllib.error.HTTPError):
+                return cause.code, {"error": str(exc)}
+            raise
+
     def ensure_database(self, name: str, sqlalchemy_uri: str) -> int:
         q = urllib.parse.quote(json.dumps({"filters": [{"col": "database_name", "opr": "eq", "value": name}]}))
         existing = self.request("GET", f"/api/v1/database/?q={q}").get("result", [])

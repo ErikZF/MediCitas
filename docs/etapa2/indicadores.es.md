@@ -20,8 +20,9 @@ siete citas, una reprogramada. El ausentismo es 1/3, la cancelación es 1/6 y
 la anticipación promedio es 91,5 horas.
 
 `wh.v_last_successful_load` muestra el último cierre exitoso global del ETL en
-UTC. Las ejecuciones fallidas quedan fuera y, si todavía no hubo una ejecución
-exitosa, la vista devuelve `NULL`.
+UTC, una vez por clínica para que también le aplique RLS. Las ejecuciones
+fallidas quedan fuera y, si todavía no hubo una ejecución exitosa, la hora es
+`NULL`.
 
 ## Cómo revisar el dashboard en Superset
 
@@ -44,4 +45,4 @@ la segunda carga de la demo, la cancelación sube a **33,3 %** y la tarjeta de
 última carga muestra una hora posterior en UTC. Usa **⋯ → View as table** para
 leer las cifras exactas.
 
-El acceso por clínica queda pendiente del RLS de Erik.
+Las cuentas de clínica solo ven su clínica: ver [cuentas y RLS en Superset](../olap-superset-security.es.md).

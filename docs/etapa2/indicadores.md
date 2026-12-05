@@ -20,7 +20,8 @@ no-show rate of 1/3, a cancellation rate of 1/6, and an average lead time of
 91.5 hours.
 
 `wh.v_last_successful_load` returns the latest successful global ETL completion
-time in UTC. It returns `NULL` before the first successful run.
+time in UTC, once per clinic so that RLS also applies to it. The time is `NULL`
+before the first successful run.
 
 ## Reviewing the dashboard in Superset
 
@@ -41,4 +42,4 @@ date. The initial load shows **7 appointments**, a **33.3%** no-show rate, a
 demo load has run, cancellation rises to **33.3%** and the last load card
 shows a later time in UTC. Use **⋯ → View as table** to read the exact values.
 
-Clinic-level access depends on Erik's row-level security rules.
+Clinic accounts only see their own clinic: see [Superset accounts and RLS](../olap-superset-security.md).

@@ -129,7 +129,7 @@ def native_filters(dataset_id: int, load_chart_id: int) -> list[dict]:
     return filters
 
 
-def provision(client: SupersetClient) -> int:
+def provision(client: SupersetClient) -> tuple[int, dict[str, int]]:
     database_id = find_id(client, "database", "database_name", DB_NAME)
     if database_id is None:
         raise ValueError(f"Set up the existing {DB_NAME!r} connection first")
@@ -152,13 +152,12 @@ def provision(client: SupersetClient) -> int:
         "json_metadata": json.dumps({
             "native_filter_configuration": native_filters(datasets["v_kpi_appointment_status"], charts[-1][0]),
         }),
+        "published": True,
     }
-    if current is None:
-        payload["published"] = False
     dashboard = save(client, "dashboard", current, payload)
     for chart, _ in charts:
         client.request("PUT", f"/api/v1/chart/{chart}", {"dashboards": [dashboard]})
-    return dashboard
+    return dashboard, datasets
 
 
 if __name__ == "__main__":
@@ -166,5 +165,5 @@ if __name__ == "__main__":
     parser.add_argument("--url", default=os.environ.get("SUPERSET_URL", "http://127.0.0.1:8088"))
     args = parser.parse_args()
     client = SupersetClient(args.url, os.environ["SUPERSET_ADMIN_USERNAME"], os.environ["SUPERSET_ADMIN_PASSWORD"])
-    dashboard = provision(client)
+    dashboard, _ = provision(client)
     print(f"{args.url.rstrip('/')}/superset/dashboard/{dashboard}/")

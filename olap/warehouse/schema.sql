@@ -84,10 +84,11 @@ CREATE TABLE IF NOT EXISTS wh.etl_run (
 ) USING PARQUET;
 
 CREATE OR REPLACE VIEW wh.v_last_successful_load AS
-SELECT MAX(r.finished_at) AS last_successful_load_at
-FROM wh.etl_run r
+SELECT c.clinic_id, l.last_successful_load_at
+FROM wh.dim_clinic c
+CROSS JOIN (SELECT MAX(finished_at) AS last_successful_load_at FROM wh.etl_run WHERE status = 'success') l
 CROSS JOIN wh.v_publication_gate g
-WHERE r.status = 'success' AND g.is_open;
+WHERE g.is_open;
 
 CREATE VIEW IF NOT EXISTS wh.v_kpi_appointment_status AS
 SELECT clinic_id, scheduled_date, scheduled_month,

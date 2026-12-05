@@ -124,6 +124,7 @@ services:
   # ONLY service bridged to private_net so it can extract from OLTP Postgres
   airflow:
     profiles: [olap]
+    image: medicitas-airflow:local
     build:
       context: ./olap/airflow
       dockerfile: Dockerfile
@@ -178,10 +179,33 @@ services:
       - private_net # Allows batch extraction from OLTP DBs only
     restart: unless-stopped
 
+  warehouse-init:
+    profiles: [olap]
+    image: medicitas-airflow:local
+    build:
+      context: ./olap/airflow
+      dockerfile: Dockerfile
+    user: "1000:0"
+    entrypoint: ["python", "/opt/airflow/spark_jobs/init_warehouse.py"]
+    environment:
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-1g}
+    volumes:
+      - olap_shared_data:/data/medicitas
+      - ./olap/spark/jobs:/opt/airflow/spark_jobs:ro
+      - ./olap/warehouse:/opt/airflow/warehouse:ro
+      - ./olap/spark/conf/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+    networks:
+      - olap_net
+    restart: "no"
+
   # Apache Superset (BI + Multi-Tenant Roles & RLS)
   # Notice: NOT on private_net -> physically cannot touch OLTP databases
   superset:
     profiles: [olap]
+    image: medicitas-superset:6.1.0
     build:
       context: ./olap/superset
       dockerfile: Dockerfile
@@ -225,6 +249,32 @@ services:
     networks:
       - olap_net
     restart: unless-stopped
+
+  superset-init:
+    profiles: [olap]
+    image: medicitas-superset:6.1.0
+    build:
+      context: ./olap/superset
+      dockerfile: Dockerfile
+    entrypoint: ["python", "/app/superset_bootstrap/provision.py"]
+    environment:
+      SUPERSET_URL: http://superset:8088
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+      SUPERSET_CLINIC_ACCOUNTS: ${SUPERSET_CLINIC_ACCOUNTS:-}
+      SUPERSET_CLINIC_PASSWORD: ${SUPERSET_CLINIC_PASSWORD:-}
+    volumes:
+      - ./olap/superset:/app/superset_bootstrap:ro
+    depends_on:
+      superset:
+        condition: service_healthy
+      spark-thrift-server:
+        condition: service_healthy
+      warehouse-init:
+        condition: service_completed_successfully
+    networks:
+      - olap_net
+    restart: "no"
 
 volumes:
   pgdata_olap_meta:
