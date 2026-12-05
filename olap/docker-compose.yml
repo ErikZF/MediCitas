@@ -186,9 +186,10 @@ services:
       context: ./olap/airflow
       dockerfile: Dockerfile
     user: "1000:0"
-    entrypoint: ["python", "/opt/airflow/spark_jobs/init_warehouse.py"]
+    command: ["python", "/opt/airflow/spark_jobs/init_warehouse.py"]
     environment:
       SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-1g}
+      CONNECTION_CHECK_MAX_COUNT: "0"
     volumes:
       - olap_shared_data:/data/medicitas
       - ./olap/spark/jobs:/opt/airflow/spark_jobs:ro
