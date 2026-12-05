@@ -6,9 +6,9 @@
 # HEALTH: needs a running service; does not establish dependency readiness.
 # APPT/AUDIT: normal server.ts startup mounts the domain routes and verifies Bearer.
 # Requires running databases, service adapters and fresh Keycloak seed-role tokens.
-# Compose starts all HTTP services, but only publishes the gateway, which has no proxy.
-# For direct host service ports see README.md Local startup. Expected results remain
-# unverified until run against your local stack; audit delivery to logs_db is pending N10.
+# Compose publishes the gateway, which forwards domain requests to their owning services.
+# For direct host service ports see README.md Local startup.
+# These expected responses are not a test report; audit delivery to logs_db is asynchronous.
 # reserveA/rescheduleA response IDs use the latest response; require a successful
 # 201 first. Stop on unexpected responses or unresolved variables; do not resend
 # bookings to recover IDs. Syntax: https://github.com/Huachao/vscode-restclient#request-variables

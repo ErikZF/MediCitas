@@ -102,9 +102,7 @@ Después de salud y lecturas de catálogo/paciente semilla, use las carpetas 05-
 Los eventos nuevos de contacto/nota quedan en el outbox de su dueño. En el arranque
 normal de Compose, audit-service los entrega a `logs_db`, consultando cada segundo.
 Repita la consulta tras la entrega con un rango que incluya la hora del evento nuevo.
-El proceso es asíncrono; un segundo no es un plazo garantizado. Las descripciones
-de la colección que aún dicen que falta N10 están desactualizadas. El encabezado
-del REST Client también es anterior al proxy y al relay.
+El proceso es asíncrono; un segundo no es un plazo garantizado.
 El ejemplo secuencial de 409 no sustituye la prueba automatizada de carrera concurrente.
 
 La secuencia de reserva/cancelación y la de desenlace/nota usan citas distintas.

@@ -102,8 +102,7 @@ After health and seeded catalog/patient reads, use folders 05-09:
 New contact/note events queue in their owner's outbox. At normal Compose startup,
 audit-service relays them to `logs_db`, polling every second. Query again after
 delivery, with a range that includes the new event time. Polling is asynchronous;
-one second is not a delivery deadline. Collection descriptions that still say N10
-is pending are outdated. The REST Client header also predates the proxy and relay.
+one second is not a delivery deadline.
 The sequential 409 example does not replace the automated concurrent race proof.
 
 The booking/cancellation sequence and the outcome/note sequence use different

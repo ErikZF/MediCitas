@@ -7,5 +7,5 @@ request:
   auth: inherit
 
 docs:
-  content: Uses startedAppointmentId, not A or its cancelled replacement. Seed 804 is booked for dr.mora on 2026-11-12. Inspect current state first; this sequence runs only once per prepared appointment. Stop if already final or a note already exists. Note events remain in outbox until N10 is implemented.
+  content: Uses startedAppointmentId, not A or its cancelled replacement. Seed 804 is booked for dr.mora on 2026-11-12. Inspect current state first; this sequence runs only once per prepared appointment. Stop if already final or a note already exists. Note events are delivered asynchronously from outbox to logs_db by the audit relay.
   type: text/markdown

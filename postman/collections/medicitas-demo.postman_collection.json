@@ -1383,7 +1383,7 @@
     },
     {
       "name": "07 - Started appointment and clinical note (separate)",
-      "description": "Uses startedAppointmentId, not A or its cancelled replacement. Seed 804 is booked for dr.mora on 2026-11-12. Inspect current state first; this sequence runs only once per prepared appointment. Stop if already final or a note already exists. Note events remain in outbox until N10 is implemented.",
+      "description": "Uses startedAppointmentId, not A or its cancelled replacement. Seed 804 is booked for dr.mora on 2026-11-12. Inspect current state first; this sequence runs only once per prepared appointment. Stop if already final or a note already exists. Note events are delivered asynchronously from outbox to logs_db by the audit relay.",
       "item": [
         {
           "name": "01 - Verify already-started own booked appointment",
@@ -1675,7 +1675,7 @@
     },
     {
       "name": "09 - Audit and authorization",
-      "description": "Audit query is clinic_admin only. Seeded audit rows are readable, but do not demonstrate delivery of new note/contact events: N10 audit relay is still pending. Use event-time range and domain auditUserId, not Keycloak sub.",
+      "description": "Audit query is clinic_admin only. Seeded audit rows are readable. New note/contact events arrive asynchronously through the audit relay. Use event-time range and domain auditUserId, not Keycloak sub.",
       "item": [
         {
           "name": "RF19 - Missing Bearer: 401",
