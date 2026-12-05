@@ -18,6 +18,9 @@
    `postman/environments/medicitas.local.postman_environment.json` (ignored).
    Keep the versioned example unchanged, with empty secret values.
 
+For OpenCollection, use the [YAML example](<collections/MediCitas - Demo/environments/MediCitas - LOCAL EXAMPLE.yml>).
+Save local copies under another name in the same directory; Git ignores them.
+
 ## Tokens
 
 MediCitas has no login route. After `keycloak-seed` exits successfully, use a local,
