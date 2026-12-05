@@ -187,6 +187,7 @@ Status and evidence: [progress](docs/etapa2/progress.md) and the [requirement–
 
 | Topic | English | Español |
 | --- | --- | --- |
+| Stage 1 architecture (OLTP) | [docs/oltp-architecture.md](docs/oltp-architecture.md) | [docs/oltp-architecture.es.md](docs/oltp-architecture.es.md) |
 | API contract | [docs/api.md](docs/api.md) | [docs/api.es.md](docs/api.es.md) |
 | Postman demo | [postman/README.md](postman/README.md) | [postman/README.es.md](postman/README.es.md) |
 | Databases and RLS | [docs/database.md](docs/database.md) | [docs/database.es.md](docs/database.es.md) |
