@@ -12,7 +12,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 | R1 | Extracción por lotes (`E2-1`–`E2-3`) | 12 | `[x]` | — |
 | R2 | ETL con Spark (`E2-4`, `E2-5`) | 15 | `[x]` | — |
 | R3 | Orquestación con Airflow (`E2-6`) | 11 | `[~]` | Registrar ejecución real del DAG con falla y reintento |
-| R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Actualización del dashboard tras un lote en la pila |
+| R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[x]` | — |
 | R5 | Calidad, seguridad y pruebas (`E2-10`, `CA7`–`CA8`) | 7 | `[x]` | — |
 | R6 | Optimización medida (`E2-12`) | 5 | `[x]` | — |
 | R7 | SCD tipo 2 (`dim_professional`) | 5 | `[x]` | — |
@@ -29,7 +29,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[~]` **E2-6 · DAG de Airflow**: DAGs de pipeline y backfill con reintentos, parámetros, bloqueo de concurrencia y métricas existen (`olap/airflow/dags/`). **Pendiente**: evidenciar ejecución programada, manual, backfill y falla/reintento en la pila activa.
 - `[x]` **E2-7 · Warehouse dimensional**: Esquema estrella en Parquet catalogado en Hive Metastore, particionado por `scheduled_month` (`olap/warehouse/schema.sql`, [warehouse](../warehouse.es.md)).
 - `[x]` **E2-8 · Actualizaciones idempotentes y publicación segura**: Deduplicación, monotonicidad de versión y vínculo de reprogramaciones (`test_transform_load.py`, `test_rescheduled_ca2.py`); staging separado, validación, registro `_publications`, compuerta `wh.v_publication_gate` y recuperación ([publicación](../olap-publication.es.md), `test_publication.py`).
-- `[~]` **E2-9 · Cuatro indicadores y dashboard Superset**: Cuatro vistas Spark SQL + `v_last_successful_load` + conciliación con control (`test_control_dataset.py`) + dashboard Superset (`provision_kpi_dashboard.py`, publicado automáticamente); sin caché de datos y con la compuerta de publicación, así que no hay resultados viejos ni parciales ([Superset](../olap-superset-security.es.md#caché-y-frescura)). **Pendiente**: verificar la actualización del dashboard tras un nuevo lote.
+- `[x]` **E2-9 · Cuatro indicadores y dashboard Superset**: Cuatro vistas Spark SQL + `v_last_successful_load` + conciliación con control (`test_control_dataset.py`) + dashboard Superset (`provision_kpi_dashboard.py`, publicado automáticamente); sin caché de datos y con la compuerta de publicación, así que no hay resultados viejos ni parciales ([Superset](../olap-superset-security.es.md#caché-y-frescura)); una cuenta de clínica ve los cuatro gráficos y la última carga del lote más reciente en la pila ([captura](dashboard-clinic-sj.png)).
 - `[x]` **E2-10 · Aislamiento y privacidad**: Datos sintéticos, sin PII en extracción/warehouse; cuenta ETL `olap_reader` con permisos por columna, sin tablas con PII, de solo lectura y con contraseña desde el entorno ([cuenta ETL](../olap-extraction.es.md#cuenta-etl-olap_reader-e2-10), `olap-reader.test.ts`). Cuentas de clínica en Superset con un rol de lectura (sin SQL Lab, Explore ni edición), un rol y una regla RLS por clínica sobre los cinco datasets ([Superset](../olap-superset-security.es.md)); `verify_isolation.py` pasó 67/67 en la pila.
 - `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)); versiones, puertos y comandos de arranque, carga, pruebas y limpieza en el [README](../../README.es.md#etapa-2--olap). recursos medidos en el README. **Pendiente**: verificar una instalación limpia desde volúmenes vacíos.
 - `[x]` **E2-12 · Optimización medida**: Las consultas del dashboard leían todos los meses; unir `dim_date` también por `scheduled_month` activa la poda dinámica de particiones: mismos resultados, 24 veces menos bytes y mediana entre 12 y 15 % menor en 2 procesos × 5 corridas sobre 200 000 citas generadas ([informe](../olap-performance.es.md), `olap/perf/`).
@@ -42,13 +42,13 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[x]` **CA3 · Repetición / idempotencia**: Repetición de lote y del mismo cambio publicado verificada en Spark (`test_extract_appointments.py`, `test_publication.py`); una repetición completa por el DAG (`after_seq = 0`) mantiene 1035 hechos para 1035 citas ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 - `[x]` **CA4 · Recuperación ante fallas**: Interrupción de extracción, de registro y del lock probadas; una prueba interrumpe la publicación de una partición y verifica consultas bloqueadas hasta recuperar sin perder citas ajenas al lote (`test_extract_appointments.py`, `test_etl_run_metrics.py`, `test_publication.py`).
 - `[x]` **CA5 · Calidad y orden**: Control de versiones atrasadas y conciliación con CSV de control pasan; la cuarentena coincide exactamente con `expected_rejected.csv` (`test_control_dataset.py`, `test_quarantine.py`).
-- `[~]` **CA6 · Conciliación de KPIs**: Cuatro vistas, periodos vacíos, denominadores nulos y anticipación pasan en Spark (`test_control_dataset.py`). **Pendiente**: verificar los cuatro gráficos y su actualización tras un lote en Superset.
+- `[x]` **CA6 · Conciliación de KPIs**: Cuatro vistas, periodos vacíos, denominadores nulos y anticipación pasan en Spark (`test_control_dataset.py`); en la pila los cuatro gráficos muestran las citas del lote nuevo y la hora de la última carga de esa corrida ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 - `[x]` **CA7 · Aislamiento por clínica**: `verify_isolation.py` prueba cuentas de clínica restringidas sobre datasets, filtros manipulados, `OR 1 = 1`, subconsultas, claves de caché, otros dashboards y APIs de administración: 67/67 en la pila ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 - `[x]` **CA8 · Regresión Etapa 1 y medición**: `npm run test:all` pasa con la pila OLAP encendida (525 pruebas); reservas concurrentes durante el corte probadas; experimento `E2-12` reproducido en dos procesos ([informe](../olap-performance.es.md)).
 
 ## 4. Entregables (Sección 7)
 
-- `[~]` **D1 · Código y versiones**: `.gitignore` deja fuera `node_modules`, `.venv`, `.env` y volúmenes. **Pendiente**: tag del commit de entrega de la Etapa 1 y del commit final de la Etapa 2.
+- `[~]` **D1 · Código y versiones**: `.gitignore` deja fuera `node_modules`, `.venv`, `.env` y volúmenes. Tag `etapa1-entrega` en el commit de entrega de la Etapa 1. **Pendiente**: tag del commit final de la Etapa 2.
 - `[x]` **D2 · Documentación Markdown**: Sección de Etapa 2 e índice en el README, [diagrama de arquitectura](../olap-architecture.es.md), [warehouse](../warehouse.es.md), [publicación](../olap-publication.es.md), [RLS en Superset](../olap-superset-security.es.md), [rendimiento](../olap-performance.es.md), [matriz requisito–prueba](pruebas.es.md).
 - `[~]` **D3 · Resultados verificables**: Conjunto de control + CSV esperados listos (`olap/control-dataset/`); generador de rendimiento con semilla y resultados crudos (`olap/perf/`); agregar reportes/logs de pruebas de Etapa 2 y exportaciones automatizadas de Superset.
 - `[ ]` **D4 · Video (≤ 10 min)**: Mostrar operación OLTP → KPI en Superset, filtros, DAG, repetición sin duplicados y recuperación de carga interrumpida; enlazar desde el README.
@@ -56,6 +56,5 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 
 ## 5. Lo que falta
 
-1. En la pila: actualización del dashboard tras un lote, vista con una cuenta de clínica (`CA6`, `E2-9`).
-2. Instalación limpia desde un volumen vacío y prueba de reinicio (`CA1`, `E2-11`), registrando `docker stats` para los recursos.
-3. Tags de git para la Etapa 1 y la Etapa 2 (`D1`), el video (`D4`) y el ensayo de defensa (`R8`).
+1. Instalación limpia desde un volumen vacío y prueba de reinicio (`CA1`, `E2-11`).
+2. Tag de git para la Etapa 2 (`D1`), el video (`D4`) y el ensayo de defensa (`R8`).

@@ -12,7 +12,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 | R1 | Batch extraction (`E2-1`–`E2-3`) | 12 | `[x]` | — |
 | R2 | Spark ETL (`E2-4`, `E2-5`) | 15 | `[x]` | — |
 | R3 | Airflow orchestration (`E2-6`) | 11 | `[~]` | Capture live DAG run + failure/retry recovery evidence |
-| R4 | Warehouse & KPIs (`E2-7`–`E2-9`) | 15 | `[~]` | Live dashboard refresh after a batch |
+| R4 | Warehouse & KPIs (`E2-7`–`E2-9`) | 15 | `[x]` | — |
 | R5 | Quality, security & tests (`E2-10`, `CA7`–`CA8`) | 7 | `[x]` | — |
 | R6 | Measured optimization (`E2-12`) | 5 | `[x]` | — |
 | R7 | SCD Type 2 (`dim_professional`) | 5 | `[x]` | — |
@@ -29,7 +29,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 - `[~]` **E2-6 · Airflow DAG**: Pipeline & backfill DAGs with retries, params, concurrency lock, and run metrics exist (`olap/airflow/dags/`). **Left**: verify scheduled, manual, backfill, and failure/retry runs on the live stack.
 - `[x]` **E2-7 · Dimensional warehouse**: Star schema in Parquet registered in Hive Metastore, partitioned by `scheduled_month` (`olap/warehouse/schema.sql`, [warehouse](../warehouse.md)).
 - `[x]` **E2-8 · Idempotent updates & safe publication**: Dedup, version monotonicity, and reschedule lineage (`test_transform_load.py`, `test_rescheduled_ca2.py`); separate staging, validation, `_publications` log, `wh.v_publication_gate` gate and recovery ([publication](../olap-publication.md), `test_publication.py`).
-- `[~]` **E2-9 · Four KPIs & Superset dashboard**: Four Spark SQL views + `v_last_successful_load` + control reconciliation (`test_control_dataset.py`) + Superset dashboard (`provision_kpi_dashboard.py`, published automatically); no data cache and the publication gate, so no stale or partial results ([Superset](../olap-superset-security.md#cache-and-freshness)). **Left**: verify live dashboard refresh after a new batch.
+- `[x]` **E2-9 · Four KPIs & Superset dashboard**: Four Spark SQL views + `v_last_successful_load` + control reconciliation (`test_control_dataset.py`) + Superset dashboard (`provision_kpi_dashboard.py`, published automatically); no data cache and the publication gate, so no stale or partial results ([Superset](../olap-superset-security.md#cache-and-freshness)); a clinic account sees the four charts and the last load of the latest batch on the live stack ([screenshot](dashboard-clinic-sj.png)).
 - `[x]` **E2-10 · Isolation & privacy**: Synthetic data, PII excluded/tested; ETL account `olap_reader` with column-level grants, no PII tables, read only, password from the environment ([ETL account](../olap-extraction.md#etl-account-olap_reader-e2-10), `olap-reader.test.ts`). Superset clinic accounts with a viewer role (no SQL Lab, Explore or editing), one role and RLS rule per clinic on all five datasets ([Superset](../olap-superset-security.md)); `verify_isolation.py` passed 67/67 on the live stack.
 - `[~]` **E2-11 · Reproducible local execution**: `olap/docker-compose.yml` with persistent volumes; `warehouse-init` and `superset-init` create the schema, dashboard, roles, RLS and accounts on `up` ([Superset](../olap-superset-security.md#startup-order)); versions, ports and start/load/test/clean commands in the [README](../../README.md#stage-2--olap). measured resources in the README. **Left**: verify a clean install from empty volumes.
 - `[x]` **E2-12 · Measured optimization**: Dashboard KPI queries read every month; joining `dim_date` on `scheduled_month` enables dynamic partition pruning: identical results, 24× fewer bytes, median −12% to −15% over 2 processes × 5 runs on 200,000 generated appointments ([report](../olap-performance.md), `olap/perf/`).
@@ -42,13 +42,13 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 - `[x]` **CA3 · Replay / idempotency**: Batch replay and replay of the same published change verified in Spark (`test_extract_appointments.py`, `test_publication.py`); a full replay through the DAG (`after_seq = 0`) keeps 1,035 facts for 1,035 appointments ([live check](pruebas.md#live-stack-verification-2026-12-05)).
 - `[x]` **CA4 · Failure & recovery**: Interrupted extraction, registration and run lock tested; a test interrupts a partition publication and proves queries stay blocked until recovery with untouched appointments intact (`test_extract_appointments.py`, `test_etl_run_metrics.py`, `test_publication.py`).
 - `[x]` **CA5 · Quality & version ordering**: Out-of-order version protection & control CSV reconciliation pass; quarantine matches `expected_rejected.csv` exactly (`test_control_dataset.py`, `test_quarantine.py`).
-- `[~]` **CA6 · KPI reconciliation**: All 4 views, empty periods, null denominators, and lead time pass in Spark (`test_control_dataset.py`). **Left**: verify all 4 charts & refresh after a new batch in Superset.
+- `[x]` **CA6 · KPI reconciliation**: All 4 views, empty periods, null denominators, and lead time pass in Spark (`test_control_dataset.py`); on the live stack the four charts show the appointments of the new batch and the last load time of that run ([live check](pruebas.md#live-stack-verification-2026-12-05)).
 - `[x]` **CA7 · Clinic isolation**: `verify_isolation.py` checks restricted clinic accounts on datasets, tampered filters, `OR 1 = 1`, subqueries, cache keys, other dashboards and admin APIs: 67/67 on the live stack ([live check](pruebas.md#live-stack-verification-2026-12-05)).
 - `[x]` **CA8 · Stage 1 regression & optimization**: `npm run test:all` passes with the OLAP stack running (525 tests); concurrent bookings during the cut tested; `E2-12` benchmark reproduced in two processes ([report](../olap-performance.md)).
 
 ## 4. Deliverables (Section 7)
 
-- `[~]` **D1 · Code & version tags**: `.gitignore` keeps `node_modules`, `.venv`, `.env` and volumes out. **Left**: tag the Stage 1 delivery commit and the final Stage 2 commit.
+- `[~]` **D1 · Code & version tags**: `.gitignore` keeps `node_modules`, `.venv`, `.env` and volumes out. Tag `etapa1-entrega` on the Stage 1 delivery commit. **Left**: tag the final Stage 2 commit.
 - `[x]` **D2 · Markdown documentation**: Stage 2 README section and docs index, [architecture diagram](../olap-architecture.md), [warehouse](../warehouse.md), [publication](../olap-publication.md), [Superset RLS](../olap-superset-security.md), [performance](../olap-performance.md), [requirement–test matrix](pruebas.md).
 - `[~]` **D3 · Verifiable results**: Control dataset + expected CSVs exist (`olap/control-dataset/`); performance generator with seed and raw results (`olap/perf/`); add Stage 2 test reports/logs and automated Superset exports.
 - `[ ]` **D4 · Demo video (≤ 10 min)**: Record OLTP operation → Superset KPI, dashboard filters, DAG run, duplicate-free replay, and interrupted-load recovery; link from README.
@@ -56,6 +56,5 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 
 ## 5. What is left
 
-1. On the live stack: dashboard refresh after a batch, seen with a clinic account (`CA6`, `E2-9`).
-2. Clean install from an empty volume and restart check (`CA1`, `E2-11`), recording `docker stats` for the resources.
-3. Git tags for Stage 1 and Stage 2 (`D1`), the video (`D4`) and the defense rehearsal (`R8`).
+1. Clean install from an empty volume and restart check (`CA1`, `E2-11`).
+2. Git tag for Stage 2 (`D1`), the video (`D4`) and the defense rehearsal (`R8`).
