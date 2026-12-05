@@ -189,6 +189,7 @@ Estado y evidencia: [avance](docs/etapa2/progress.es.md) y la [matriz requisito‚
 
 | Tema | Espa√±ol | English |
 | --- | --- | --- |
+| Arquitectura de la Etapa 1 (OLTP) | [docs/oltp-architecture.es.md](docs/oltp-architecture.es.md) | [docs/oltp-architecture.md](docs/oltp-architecture.md) |
 | Contrato de la API | [docs/api.es.md](docs/api.es.md) | [docs/api.md](docs/api.md) |
 | Demo Postman | [postman/README.es.md](postman/README.es.md) | [postman/README.md](postman/README.md) |
 | Bases de datos y RLS | [docs/database.es.md](docs/database.es.md) | [docs/database.md](docs/database.md) |
