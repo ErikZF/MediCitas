@@ -23,14 +23,30 @@ identifican evidencia disponible para comprobaciones fuera de la suite.
 | E2-7 · Modelo dimensional y SCD2 | `test_professional_scd2.py` comprueba vigencias y asociación al hecho. | Ejecutar la [prueba SCD2 por API y DAG](../../olap/spark/scripts/verify_scd2_e2e.mjs). |
 | E2-8 · Cambios de estado | `test_transform_load.py` elige la versión vigente y `test_rescheduled_ca2.py` comprueba el vínculo entre citas. `test_publication.py` actualiza citas publicadas, mueve una de mes, rechaza versiones antiguas y una preparación inválida. | — |
 | E2-9 · Indicadores | `test_control_dataset.py` ejecuta las cuatro vistas, concilia el control y combina grupos sumando sus componentes. | Repetir la conciliación con cuentas de clínica en Superset. |
-| E2-10 · Privacidad y mínimo privilegio | `test_extract_appointments.py` y `test_transform_load.py` comprueban exclusión o rechazo de datos de pacientes. `olap-reader.test.ts` comprueba que la cuenta ETL lee solo las columnas extraídas, no puede leer `patient`, `app_user` ni `clinical_note` y no puede escribir. | RLS de Superset por clínica en la pila completa. |
+| E2-10 · Privacidad y mínimo privilegio | `test_extract_appointments.py` y `test_transform_load.py` comprueban exclusión o rechazo de datos de pacientes. `olap-reader.test.ts` comprueba que la cuenta ETL lee solo las columnas extraídas, no puede leer `patient`, `app_user` ni `clinical_note` y no puede escribir. | [Verificado](#verificación-en-la-pila-2026-12-05) |
 | E2-11 · Automatización de instalación | [Compose OLAP](../../olap/docker-compose.yml) con `warehouse-init` y `superset-init`, y [migración de versionado](../../database/updates/appointments/upgrade-olap-versioning.sql). | Verificar instalación limpia y con volúmenes antiguos. |
 | E2-12 · Optimización medida | [`run_experiment.py`](../../olap/perf/run_experiment.py) compara ambas vistas con `exceptAll`, mide 5 corridas alternadas por variante y lee las métricas del escaneo; [informe](../olap-performance.es.md). | Repetirlo a través de Spark Thrift Server. |
 | CA1 · Instalación y persistencia | [Guía de carga y catálogo](../warehouse.es.md), con un procedimiento de verificación separado de esta suite. | Probar instalación y reinicio en otra máquina. |
 | CA2 · Recorrido de la cita | `test_rescheduled_ca2.py` comprueba en Spark los vínculos y la exclusión de reprogramadas de la tasa de cancelación. | Ejecutar el [recorrido por API y DAG](../../olap/spark/scripts/verify_reschedule_e2e.mjs). |
-| CA3 · Repetición | `test_extract_appointments.py` repite la ventana sin reescribir el lote. `test_publication.py` publica dos veces el mismo cambio con hechos idénticos. | Repetir la carga completa mediante el DAG. |
+| CA3 · Repetición | `test_extract_appointments.py` repite la ventana sin reescribir el lote. `test_publication.py` publica dos veces el mismo cambio con hechos idénticos. | [Verificado](#verificación-en-la-pila-2026-12-05) |
 | CA4 · Fallas y recuperación | `test_extract_appointments.py` cubre escritura y registro interrumpidos. `test_etl_run_metrics.py` recupera el bloqueo de ejecución. `test_publication.py` interrumpe la publicación de una partición: consultas bloqueadas hasta recuperar o revertir. | — |
 | CA5 · Calidad y conciliación | `test_control_dataset.py` compara los hechos con el CSV de control y la cuarentena con `expected_rejected.csv` (cita y motivo). `test_quarantine.py` cubre cada motivo y su precedencia. | — |
 | CA6 · KPI | `test_control_dataset.py` comprueba los cuatro filtros por separado, los vacíos, los divisores cero, la anticipación de la nueva cita y la última carga exitosa. | Verificar los cuatro gráficos con roles de clínica en #117. |
-| CA7 · Aislamiento | [`verify_isolation.py`](../olap-superset-security.es.md#prueba-ca7) inicia sesión con dos cuentas de clínica e intenta ver otras clínicas con filtros, `OR 1 = 1`, subconsultas, la caché, otros dashboards y APIs de administración. | Ejecutarlo en la pila después del DAG. |
-| CA8 · Regresión de Etapa 1 | `npm run test:all` en [package.json](../../package.json); reservas concurrentes durante el corte en [`appointment-versioning.test.ts`](../../services/appointments-service/tests/integration/appointment-versioning.test.ts); [experimento `E2-12`](../olap-performance.es.md). | Ejecutar la suite con la pila OLAP encendida y comparar con la línea base de Etapa 1. |
+| CA7 · Aislamiento | [`verify_isolation.py`](../olap-superset-security.es.md#prueba-ca7) inicia sesión con dos cuentas de clínica e intenta ver otras clínicas con filtros, `OR 1 = 1`, subconsultas, la caché, otros dashboards y APIs de administración. | [Verificado](#verificación-en-la-pila-2026-12-05) |
+| CA8 · Regresión de Etapa 1 | `npm run test:all` en [package.json](../../package.json); reservas concurrentes durante el corte en [`appointment-versioning.test.ts`](../../services/appointments-service/tests/integration/appointment-versioning.test.ts); [experimento `E2-12`](../olap-performance.es.md). | [Verificado](#verificación-en-la-pila-2026-12-05) |
+
+## Verificación en la pila (2026-12-05)
+
+Ejecutada en la máquina del equipo con `docker compose --profile olap up --build -d`, sobre el seed de
+la Etapa 1 (1035 citas, 3 clínicas).
+
+| Comprobación | Comando | Resultado |
+| --- | --- | --- |
+| Servicios de inicio | `docker compose --profile olap ps -a` | `warehouse-init` y `superset-init` terminaron con 0 |
+| Cuenta ETL en volúmenes existentes | `olap-reader.sql` + `password-olap-reader.sql` | Aplicada; `olap_reader` recibe `permission denied` en `patient` |
+| DAG incremental | `airflow dags test medicitas_olap_pipeline` | `success` en 75 s |
+| Hechos tras la carga | `count(*)`, citas distintas, clínicas | 1035 / 1035 / 3 |
+| Repetición completa (CA3) | El mismo DAG con `after_seq = 0` y el mismo conteo | 1035 / 1035 / 3: sin duplicados |
+| Aislamiento por clínica (CA7) | `verify_isolation.py` | 67 de 67 comprobaciones pasan |
+| Suite PySpark | `npm run test:etapa2 -- --docker` | 73 passed |
+| Regresión de Etapa 1 (CA8) | `npm run test:all` | 525 passed, todas las pruebas pasan |

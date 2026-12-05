@@ -13,7 +13,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 | R2 | ETL con Spark (`E2-4`, `E2-5`) | 15 | `[x]` | — |
 | R3 | Orquestación con Airflow (`E2-6`) | 11 | `[~]` | Registrar ejecución real del DAG con falla y reintento |
 | R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Actualización del dashboard tras un lote en la pila |
-| R5 | Calidad, seguridad y pruebas (`E2-10`, `CA7`–`CA8`) | 7 | `[~]` | Ejecutar `verify_isolation.py` en la pila (`CA7`); `CA8` |
+| R5 | Calidad, seguridad y pruebas (`E2-10`, `CA7`–`CA8`) | 7 | `[x]` | — |
 | R6 | Optimización medida (`E2-12`) | 5 | `[x]` | — |
 | R7 | SCD tipo 2 (`dim_professional`) | 5 | `[~]` | Ejecutar `verify_scd2_e2e.mjs` contra la pila activa |
 | R8 | Argumentación y defensa | 15 | `[~]` | Cada integrante ensaya la defensa individual |
@@ -30,7 +30,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[x]` **E2-7 · Warehouse dimensional**: Esquema estrella en Parquet catalogado en Hive Metastore, particionado por `scheduled_month` (`olap/warehouse/schema.sql`, [warehouse](../warehouse.es.md)).
 - `[x]` **E2-8 · Actualizaciones idempotentes y publicación segura**: Deduplicación, monotonicidad de versión y vínculo de reprogramaciones (`test_transform_load.py`, `test_rescheduled_ca2.py`); staging separado, validación, registro `_publications`, compuerta `wh.v_publication_gate` y recuperación ([publicación](../olap-publication.es.md), `test_publication.py`).
 - `[~]` **E2-9 · Cuatro indicadores y dashboard Superset**: Cuatro vistas Spark SQL + `v_last_successful_load` + conciliación con control (`test_control_dataset.py`) + dashboard Superset (`provision_kpi_dashboard.py`, publicado automáticamente); sin caché de datos y con la compuerta de publicación, así que no hay resultados viejos ni parciales ([Superset](../olap-superset-security.es.md#caché-y-frescura)). **Pendiente**: verificar la actualización del dashboard tras un nuevo lote.
-- `[~]` **E2-10 · Aislamiento y privacidad**: Datos sintéticos, sin PII en extracción/warehouse; cuenta ETL `olap_reader` con permisos por columna, sin tablas con PII, de solo lectura y con contraseña desde el entorno ([cuenta ETL](../olap-extraction.es.md#cuenta-etl-olap_reader-e2-10), `olap-reader.test.ts`). Cuentas de clínica en Superset con un rol de lectura (sin SQL Lab, Explore ni edición), un rol y una regla RLS por clínica sobre los cinco datasets ([Superset](../olap-superset-security.es.md)). **Pendiente**: ejecutar `verify_isolation.py` en la pila.
+- `[x]` **E2-10 · Aislamiento y privacidad**: Datos sintéticos, sin PII en extracción/warehouse; cuenta ETL `olap_reader` con permisos por columna, sin tablas con PII, de solo lectura y con contraseña desde el entorno ([cuenta ETL](../olap-extraction.es.md#cuenta-etl-olap_reader-e2-10), `olap-reader.test.ts`). Cuentas de clínica en Superset con un rol de lectura (sin SQL Lab, Explore ni edición), un rol y una regla RLS por clínica sobre los cinco datasets ([Superset](../olap-superset-security.es.md)); `verify_isolation.py` pasó 67/67 en la pila.
 - `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)); versiones, puertos y comandos de arranque, carga, pruebas y limpieza en el [README](../../README.es.md#etapa-2--olap). **Pendiente**: verificar una instalación limpia y registrar los recursos medidos de la máquina.
 - `[x]` **E2-12 · Optimización medida**: Las consultas del dashboard leían todos los meses; unir `dim_date` también por `scheduled_month` activa la poda dinámica de particiones: mismos resultados, 24 veces menos bytes y mediana entre 12 y 15 % menor en 2 procesos × 5 corridas sobre 200 000 citas generadas ([informe](../olap-performance.es.md), `olap/perf/`).
 - `[~]` **SCD2 · Historia de `dim_professional` (módulo de tres)**: Claves sustitutas, vigencias sin solapes, asociación por fecha de creación e idempotencia probados en Spark (`scd2.py`, `test_professional_scd2.py`). **Pendiente**: ejecutar verificación E2E en pila activa (`verify_scd2_e2e.mjs`).
@@ -39,12 +39,12 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 
 - `[ ]` **CA1 · Instalación limpia y persistencia**: Arranque limpio con comandos documentados, carga inicial + DAG + consultas, reinicio de Spark/Hive/Superset verificando persistencia de tablas y dashboard.
 - `[~]` **CA2 · Recorrido real OLTP → OLAP**: Pruebas de reprogramación en Spark pasan (`test_rescheduled_ca2.py`). **Pendiente**: recorrido E2E con API (crear/cancelar/finalizar y reprogramar) + DAG (`verify_reschedule_e2e.mjs`).
-- `[~]` **CA3 · Repetición / idempotencia**: Repetición de lote y del mismo cambio publicado verificada en Spark (`test_extract_appointments.py`, `test_publication.py`). **Pendiente**: repetir carga completa vía DAG sobre el warehouse publicado.
+- `[x]` **CA3 · Repetición / idempotencia**: Repetición de lote y del mismo cambio publicado verificada en Spark (`test_extract_appointments.py`, `test_publication.py`); una repetición completa por el DAG (`after_seq = 0`) mantiene 1035 hechos para 1035 citas ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 - `[x]` **CA4 · Recuperación ante fallas**: Interrupción de extracción, de registro y del lock probadas; una prueba interrumpe la publicación de una partición y verifica consultas bloqueadas hasta recuperar sin perder citas ajenas al lote (`test_extract_appointments.py`, `test_etl_run_metrics.py`, `test_publication.py`).
 - `[x]` **CA5 · Calidad y orden**: Control de versiones atrasadas y conciliación con CSV de control pasan; la cuarentena coincide exactamente con `expected_rejected.csv` (`test_control_dataset.py`, `test_quarantine.py`).
 - `[~]` **CA6 · Conciliación de KPIs**: Cuatro vistas, periodos vacíos, denominadores nulos y anticipación pasan en Spark (`test_control_dataset.py`). **Pendiente**: verificar los cuatro gráficos y su actualización tras un lote en Superset.
-- `[~]` **CA7 · Aislamiento por clínica**: `verify_isolation.py` prueba cuentas de clínica restringidas sobre datasets, filtros manipulados, `OR 1 = 1`, subconsultas, claves de caché, otros dashboards y APIs de administración; 67/67 en local con Superset 6.1.0 y 20 fallas al quitar una regla RLS. **Pendiente**: ejecutarlo en la pila.
-- `[~]` **CA8 · Regresión Etapa 1 y medición**: Experimento `E2-12` reproducido en dos procesos ([informe](../olap-performance.es.md)); reservas concurrentes durante el corte probadas. **Pendiente**: ejecutar `npm run test:all` con la pila OLAP encendida.
+- `[x]` **CA7 · Aislamiento por clínica**: `verify_isolation.py` prueba cuentas de clínica restringidas sobre datasets, filtros manipulados, `OR 1 = 1`, subconsultas, claves de caché, otros dashboards y APIs de administración: 67/67 en la pila ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
+- `[x]` **CA8 · Regresión Etapa 1 y medición**: `npm run test:all` pasa con la pila OLAP encendida (525 pruebas); reservas concurrentes durante el corte probadas; experimento `E2-12` reproducido en dos procesos ([informe](../olap-performance.es.md)).
 
 ## 4. Entregables (Sección 7)
 
@@ -56,6 +56,6 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 
 ## 5. Lo que falta
 
-1. Ejecutar en la pila: `npm run test:all` (`CA8`), `verify_isolation.py` (`CA7`), actualización del dashboard tras un lote (`CA6`, `E2-9`), `verify_reschedule_e2e.mjs` (`CA2`) y `verify_scd2_e2e.mjs` (`SCD2`).
+1. En la pila: actualización del dashboard tras un lote (`CA6`, `E2-9`), `verify_reschedule_e2e.mjs` (`CA2`) y `verify_scd2_e2e.mjs` (`SCD2`).
 2. Instalación limpia desde un volumen vacío y prueba de reinicio (`CA1`, `E2-11`), registrando `docker stats` para los recursos.
 3. Tags de git para la Etapa 1 y la Etapa 2 (`D1`), el video (`D4`) y el ensayo de defensa (`R8`).
