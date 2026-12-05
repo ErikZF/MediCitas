@@ -37,6 +37,13 @@ evidence for checks outside the suite.
 
 ## Live stack verification (2026-12-05)
 
+Metadata startup was also checked on separate empty volumes. The TCP healthcheck
+in [OLAP Compose](../../olap/docker-compose.yml) kept `olap-meta-init` waiting for
+the final PostgreSQL server: normal initialization and an initialization with an
+extra 15-second SQL delay both exited with 0. On `06b87bf` (`origin/main`), both
+cases exited with 2 (connection refused). This checks metadata readiness; CA1
+still requires the remaining clean-install evidence below.
+
 Run on the team machine with `docker compose --profile olap up --build -d`, over the Stage 1 seed
 (1,035 appointments, 3 clinics).
 
