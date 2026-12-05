@@ -2,7 +2,7 @@
 
 **English** · [Español](progress.es.md)
 
-Source of truth: `PY-Etapa2-OLAP.pdf` (3-person team — SCD Type 2 mandatory).
+Source of truth: [PY-Etapa2-OLAP.pdf](../../PY-Etapa2-OLAP.pdf) (3-person team — SCD Type 2 mandatory).
 Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not started.
 
 ## 1. Rubric Summary (100 pts)
@@ -31,7 +31,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 - `[x]` **E2-8 · Idempotent updates & safe publication**: Dedup, version monotonicity, and reschedule lineage (`test_transform_load.py`, `test_rescheduled_ca2.py`); separate staging, validation, `_publications` log, `wh.v_publication_gate` gate and recovery ([publication](../olap-publication.md), `test_publication.py`).
 - `[x]` **E2-9 · Four KPIs & Superset dashboard**: Four Spark SQL views + `v_last_successful_load` + control reconciliation (`test_control_dataset.py`) + Superset dashboard (`provision_kpi_dashboard.py`, published automatically); no data cache and the publication gate, so no stale or partial results ([Superset](../olap-superset-security.md#cache-and-freshness)); a clinic account sees the four charts and the last load of the latest batch on the live stack ([screenshot](dashboard-clinic-sj.png)).
 - `[x]` **E2-10 · Isolation & privacy**: Synthetic data, PII excluded/tested; ETL account `olap_reader` with column-level grants, no PII tables, read only, password from the environment ([ETL account](../olap-extraction.md#etl-account-olap_reader-e2-10), `olap-reader.test.ts`). Superset clinic accounts with a viewer role (no SQL Lab, Explore or editing), one role and RLS rule per clinic on all five datasets ([Superset](../olap-superset-security.md)); `verify_isolation.py` passed 67/67 on the live stack.
-- `[~]` **E2-11 · Reproducible local execution**: `olap/docker-compose.yml` with persistent volumes; `warehouse-init` and `superset-init` create the schema, dashboard, roles, RLS and accounts on `up` ([Superset](../olap-superset-security.md#startup-order)); versions, ports and start/load/test/clean commands in the [README](../../README.md#stage-2--olap). measured resources in the README. **Left**: verify a clean install from empty volumes.
+- `[~]` **E2-11 · Reproducible local execution**: `olap/docker-compose.yml` with persistent volumes; `warehouse-init` and `superset-init` create the schema, dashboard, roles, RLS and accounts on `up` ([Superset](../olap-superset-security.md#startup-order)); versions, ports and start/load/test/clean commands in the [README](../../README.md#stage-2--olap), including measured resources. **Left**: verify a clean install from empty volumes.
 - `[x]` **E2-12 · Measured optimization**: Dashboard KPI queries read every month; joining `dim_date` on `scheduled_month` enables dynamic partition pruning: identical results, 24× fewer bytes, median −12% to −15% over 2 processes × 5 runs on 200,000 generated appointments ([report](../olap-performance.md), `olap/perf/`).
 - `[x]` **SCD2 · `dim_professional` history (3-person module)**: Surrogate keys, non-overlapping validity ranges, creation-time join and idempotency verified in Spark (`scd2.py`, `test_professional_scd2.py`); `verify_scd2_e2e.mjs` passes on the live stack, and existing volumes get the history with `upgrade-professional-history.sql` ([live check](pruebas.md#live-stack-verification-2026-12-05)).
 
@@ -57,4 +57,7 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 ## 5. What is left
 
 1. Clean install from an empty volume and restart check (`CA1`, `E2-11`).
-2. Git tag for Stage 2 (`D1`), the video (`D4`) and the defense rehearsal (`R8`).
+2. Scheduled, backfill and failure/retry evidence in Airflow (`E2-6`); the manual run is already recorded in the [matrix](pruebas.md).
+3. Relevant test reports/logs and Superset exports (`D3`).
+4. Stage 2 git tag (`D1`), video (`D4`) and defense rehearsal (`R8`).
+5. Confirm that the AI declaration includes every tool used (`D5`).

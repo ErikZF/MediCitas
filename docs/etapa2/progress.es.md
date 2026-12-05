@@ -2,7 +2,7 @@
 
 [English](progress.md) · **Español**
 
-Fuente de verdad: `PY-Etapa2-OLAP.pdf` (grupo de tres integrantes — SCD tipo 2 obligatorio).
+Fuente de verdad: [PY-Etapa2-OLAP.pdf](../../PY-Etapa2-OLAP.pdf) (grupo de tres integrantes — SCD tipo 2 obligatorio).
 Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendiente.
 
 ## 1. Resumen de rúbrica (100 pts)
@@ -31,7 +31,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[x]` **E2-8 · Actualizaciones idempotentes y publicación segura**: Deduplicación, monotonicidad de versión y vínculo de reprogramaciones (`test_transform_load.py`, `test_rescheduled_ca2.py`); staging separado, validación, registro `_publications`, compuerta `wh.v_publication_gate` y recuperación ([publicación](../olap-publication.es.md), `test_publication.py`).
 - `[x]` **E2-9 · Cuatro indicadores y dashboard Superset**: Cuatro vistas Spark SQL + `v_last_successful_load` + conciliación con control (`test_control_dataset.py`) + dashboard Superset (`provision_kpi_dashboard.py`, publicado automáticamente); sin caché de datos y con la compuerta de publicación, así que no hay resultados viejos ni parciales ([Superset](../olap-superset-security.es.md#caché-y-frescura)); una cuenta de clínica ve los cuatro gráficos y la última carga del lote más reciente en la pila ([captura](dashboard-clinic-sj.png)).
 - `[x]` **E2-10 · Aislamiento y privacidad**: Datos sintéticos, sin PII en extracción/warehouse; cuenta ETL `olap_reader` con permisos por columna, sin tablas con PII, de solo lectura y con contraseña desde el entorno ([cuenta ETL](../olap-extraction.es.md#cuenta-etl-olap_reader-e2-10), `olap-reader.test.ts`). Cuentas de clínica en Superset con un rol de lectura (sin SQL Lab, Explore ni edición), un rol y una regla RLS por clínica sobre los cinco datasets ([Superset](../olap-superset-security.es.md)); `verify_isolation.py` pasó 67/67 en la pila.
-- `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)); versiones, puertos y comandos de arranque, carga, pruebas y limpieza en el [README](../../README.es.md#etapa-2--olap). recursos medidos en el README. **Pendiente**: verificar una instalación limpia desde volúmenes vacíos.
+- `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)); versiones, puertos y comandos de arranque, carga, pruebas y limpieza en el [README](../../README.es.md#etapa-2--olap), incluidos los recursos medidos. **Pendiente**: verificar una instalación limpia desde volúmenes vacíos.
 - `[x]` **E2-12 · Optimización medida**: Las consultas del dashboard leían todos los meses; unir `dim_date` también por `scheduled_month` activa la poda dinámica de particiones: mismos resultados, 24 veces menos bytes y mediana entre 12 y 15 % menor en 2 procesos × 5 corridas sobre 200 000 citas generadas ([informe](../olap-performance.es.md), `olap/perf/`).
 - `[x]` **SCD2 · Historia de `dim_professional` (módulo de tres)**: Claves sustitutas, vigencias sin solapes, asociación por fecha de creación e idempotencia probadas en Spark (`scd2.py`, `test_professional_scd2.py`); `verify_scd2_e2e.mjs` pasa en la pila, y los volúmenes existentes obtienen la historia con `upgrade-professional-history.sql` ([verificación](pruebas.es.md#verificación-en-la-pila-2026-12-05)).
 
@@ -57,4 +57,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 ## 5. Lo que falta
 
 1. Instalación limpia desde un volumen vacío y prueba de reinicio (`CA1`, `E2-11`).
-2. Tag de git para la Etapa 2 (`D1`), el video (`D4`) y el ensayo de defensa (`R8`).
+2. Evidencia de ejecución programada, backfill y falla/reintento en Airflow (`E2-6`); la corrida manual ya está registrada en la [matriz](pruebas.es.md).
+3. Reportes/logs relevantes y exportaciones de Superset (`D3`).
+4. Tag de git para la Etapa 2 (`D1`), video (`D4`) y ensayo de defensa (`R8`).
+5. Confirmar que la declaración de IA incluye todas las herramientas usadas (`D5`).

@@ -63,8 +63,8 @@ citas.
 
 - La carga pasó con Spark 3.5.10, Hive Metastore 3.1.3 y PostgreSQL 16, y la verificación pasó
   desde otra sesión y tras reiniciar los tres servicios sin volver a cargar.
-- Hive 4.2.1 fallaba con `Invalid method name: 'get_table'` (log en
-  `test-results/warehouse-remote.log`); por eso la pila usa Hive 3.1.3 con su propio catálogo
+- Hive 4.2.1 fallaba con `Invalid method name: 'get_table'`; por eso la pila usa Hive 3.1.3 con su propio catálogo
   `metastore_spark35`.
-- Logs de las corridas exitosas: `test-results/catalog-fixed-load.log` y
-  `test-results/catalog-fixed-restart.log`.
+- Los logs `test-results/warehouse-remote.log`, `test-results/catalog-fixed-load.log` y
+  `test-results/catalog-fixed-restart.log` son resultados locales ignorados por Git; no se incluyen
+  en un clon. Los comandos anteriores permiten repetir la comprobación.

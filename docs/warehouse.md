@@ -63,8 +63,8 @@ appointments.
 
 - The load passed with Spark 3.5.10, Hive Metastore 3.1.3 and PostgreSQL 16, and the check passed
   from another session and after restarting the three services without loading again.
-- Hive 4.2.1 failed with `Invalid method name: 'get_table'` (log in
-  `test-results/warehouse-remote.log`), which is why the stack uses Hive 3.1.3 with its own
+- Hive 4.2.1 failed with `Invalid method name: 'get_table'`, which is why the stack uses Hive 3.1.3 with its own
   `metastore_spark35` catalog.
-- Logs of the passing runs: `test-results/catalog-fixed-load.log` and
-  `test-results/catalog-fixed-restart.log`.
+- The logs `test-results/warehouse-remote.log`, `test-results/catalog-fixed-load.log` and
+  `test-results/catalog-fixed-restart.log` are local results ignored by Git; they are not included
+  in a clone. The commands above let you repeat the check.
