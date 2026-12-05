@@ -103,6 +103,7 @@ services:
       --hiveconf hive.server2.thrift.bind.host=0.0.0.0
       --conf spark.sql.warehouse.dir=/data/medicitas/warehouse
       --conf spark.sql.catalogImplementation=hive
+      --conf spark.sql.metadataCacheTTLSeconds=30
     volumes:
       - olap_shared_data:/data/medicitas
       - ./olap/spark/conf/hive-site.xml:/opt/spark/conf/hive-site.xml:ro

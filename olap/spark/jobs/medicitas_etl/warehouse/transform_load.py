@@ -9,6 +9,9 @@ from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 from pyspark.sql.types import TimestampType
 
+from medicitas_etl.extraction.appointment_schema import RAW_APPOINTMENT_SCHEMA
+from medicitas_etl.warehouse.fact_merge import merge_fact_changes
+from medicitas_etl.warehouse.publication import FACT_TABLE, WarehousePublisher
 from medicitas_etl.warehouse.quarantine import classify_relations, classify_values, quarantine_rows
 from medicitas_etl.warehouse.scd2 import merge_professional_scd2, validate_scd2_intervals
 
@@ -259,25 +262,31 @@ def build_warehouse_frames(
     }
 
 
+def _keep_existing(spark: SparkSession, table: str, new_rows: DataFrame, keys: list[str]) -> DataFrame:
+    existing = spark.table(table)
+    return existing.unionByName(new_rows.select(*existing.columns)).dropDuplicates(keys)
+
+
 def transform_and_load(
     spark: SparkSession,
     raw_root: str | Path,
-    appointment_batch: str | None = None,
+    appointment_batches: list[str] | None = None,
     dimensions_batch: str | None = None,
     schema_sql_path: str | Path | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
+    publisher: WarehousePublisher | None = None,
 ) -> dict[str, Any]:
     raw_path = Path(raw_root)
     ensure_warehouse_schema(spark, schema_sql_path=schema_sql_path)
+    publisher = publisher or WarehousePublisher(spark, spark.conf.get("spark.sql.warehouse.dir"))
+    recovered = publisher.recover()
 
     appt_root = raw_path / "appointment"
-    if appointment_batch:
-        appt_batches = [appt_root / appointment_batch]
-    else:
+    if appointment_batches is None:
         appt_batches = list_completed_batches(appt_root)
-    if not appt_batches:
-        raise FileNotFoundError(f"No completed appointment batches found under {appt_root}")
+    else:
+        appt_batches = [appt_root / name for name in appointment_batches]
 
     dims_root = raw_path / "dimensions"
     dims_dir = (dims_root / dimensions_batch) if dimensions_batch else latest_completed_batch(dims_root)
@@ -285,15 +294,20 @@ def transform_and_load(
         raise FileNotFoundError(f"Dimensions batch is incomplete (missing manifest.json): {dims_dir}")
 
     appt_data_paths = [str(batch / "data") for batch in appt_batches if (batch / "data").exists()]
-    appointments_raw = spark.read.parquet(*appt_data_paths)
+    appointments_raw = (
+        spark.read.parquet(*appt_data_paths) if appt_data_paths
+        else spark.createDataFrame([], RAW_APPOINTMENT_SCHEMA)
+    )
 
     clinics_raw = spark.read.parquet(str(dims_dir / "clinic" / "data"))
     specialties_raw = spark.read.parquet(str(dims_dir / "specialty" / "data"))
     services_raw = spark.read.parquet(str(dims_dir / "service" / "data"))
     professionals_raw = spark.read.parquet(str(dims_dir / "professional" / "data"))
 
-    latest_appt_manifest = json.loads((appt_batches[-1] / "manifest.json").read_text(encoding="utf-8"))
-    batch_id = latest_appt_manifest["batch_id"]
+    batch_id = (
+        json.loads((appt_batches[-1] / "manifest.json").read_text(encoding="utf-8"))["batch_id"]
+        if appt_batches else dims_dir.name
+    )
 
     existing_dim_prof = (
         spark.table("wh.dim_professional").cache()
@@ -313,37 +327,33 @@ def transform_and_load(
         existing_dim_professional=existing_dim_prof,
     )
 
-    facts_cached = frames["fact_appointment"].cache()
-    rows_loaded = facts_cached.count()
-
-    for table_name in ("dim_clinic", "dim_service", "dim_professional", "dim_date"):
-        target_cols = spark.table(f"wh.{table_name}").columns
-        frames[table_name].select(*target_cols).write.mode("overwrite").insertInto(f"wh.{table_name}")
-
-    fact_cols = spark.table("wh.fact_appointment").columns
-    facts_cached.select(*fact_cols).write.mode("overwrite").insertInto("wh.fact_appointment")
-
+    changes = frames["fact_appointment"].cache()
+    rows_changed = changes.count()
+    merged, affected = merge_fact_changes(spark.table(FACT_TABLE), changes)
     quarantine = frames["quarantine_appointment"].cache()
     rows_quarantined = quarantine.count()
-    quarantine.select(*spark.table("wh.quarantine_appointment").columns).write.mode("overwrite").insertInto(
-        "wh.quarantine_appointment"
-    )
-    quarantine.unpersist()
 
-    status_rows = (
-        facts_cached.groupBy("status")
-        .count()
-        .orderBy("status")
-        .collect()
-    )
-    status_counts = {row["status"]: int(row["count"]) for row in status_rows}
-    facts_cached.unpersist()
+    tables = {
+        "wh.dim_clinic": frames["dim_clinic"],
+        "wh.dim_service": frames["dim_service"],
+        "wh.dim_professional": frames["dim_professional"],
+        "wh.dim_date": _keep_existing(spark, "wh.dim_date", frames["dim_date"], ["date_key"]),
+        "wh.quarantine_appointment": _keep_existing(
+            spark, "wh.quarantine_appointment", quarantine,
+            ["clinic_id", "appointment_id", "source_version", "reason"],
+        ),
+    }
+    publication = publisher.publish(publisher.stage(batch_id, tables, merged, affected))
+    changes.unpersist()
+    quarantine.unpersist()
 
     return {
         "batch_id": batch_id,
         "dimensions_batch": dims_dir.name,
         "appointment_batches_read": len(appt_batches),
-        "rows_loaded": rows_loaded,
+        "rows_changed": rows_changed,
         "rows_quarantined": rows_quarantined,
-        "status_counts": status_counts,
+        "partitions_published": affected,
+        "publication_id": publication.publication_id,
+        "recovered_publication": recovered.publication_id if recovered else None,
     }

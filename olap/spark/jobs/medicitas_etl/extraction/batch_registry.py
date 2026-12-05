@@ -111,6 +111,13 @@ class RawBatchRegistry:
         )
         return [RegisteredBatch(row[0], int(row[1]), int(row[2]), int(row[3])) for row in rows]
 
+    def pending(self) -> list[str]:
+        _, rows = self._query(
+            "SELECT batch_id FROM public.raw_batch WHERE dataset = %s AND applied_at IS NULL ORDER BY window_cut",
+            (self._dataset,),
+        )
+        return [row[0] for row in rows]
+
     def mark_applied(self, run_id: str) -> int:
         return self._execute(
             """

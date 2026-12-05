@@ -36,7 +36,9 @@ CREATE TABLE IF NOT EXISTS wh.quarantine_appointment (
   change_seq BIGINT, reason STRING, record STRING, rejected_at TIMESTAMP
 ) USING PARQUET;
 
-CREATE VIEW IF NOT EXISTS wh.v_appointment_detail AS
+CREATE VIEW IF NOT EXISTS wh.v_publication_gate AS SELECT true AS is_open;
+
+CREATE OR REPLACE VIEW wh.v_appointment_detail AS
 SELECT f.*, c.name AS clinic_name, p.professional_id, p.full_name AS professional_name,
        p.specialty_ids AS professional_specialty_ids,
        p.valid_from AS professional_valid_from,
@@ -46,7 +48,9 @@ FROM wh.fact_appointment f
 JOIN wh.dim_clinic c ON f.clinic_key = c.clinic_key
 JOIN wh.dim_professional p ON f.professional_key = p.professional_key
 JOIN wh.dim_service s ON f.service_key = s.service_key
-JOIN wh.dim_date d ON f.scheduled_date_key = d.date_key;
+JOIN wh.dim_date d ON f.scheduled_date_key = d.date_key
+CROSS JOIN wh.v_publication_gate g
+WHERE g.is_open;
 
 CREATE VIEW IF NOT EXISTS wh.v_cancellation_kpi AS
 SELECT
@@ -79,10 +83,11 @@ CREATE TABLE IF NOT EXISTS wh.etl_run (
   rows_extracted BIGINT, rows_loaded BIGINT, error_message STRING
 ) USING PARQUET;
 
-CREATE VIEW IF NOT EXISTS wh.v_last_successful_load AS
-SELECT MAX(finished_at) AS last_successful_load_at
-FROM wh.etl_run
-WHERE status = 'success';
+CREATE OR REPLACE VIEW wh.v_last_successful_load AS
+SELECT MAX(r.finished_at) AS last_successful_load_at
+FROM wh.etl_run r
+CROSS JOIN wh.v_publication_gate g
+WHERE r.status = 'success' AND g.is_open;
 
 CREATE VIEW IF NOT EXISTS wh.v_kpi_appointment_status AS
 SELECT clinic_id, scheduled_date, scheduled_month,

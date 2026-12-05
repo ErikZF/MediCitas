@@ -3,7 +3,8 @@ from __future__ import annotations
 import argparse
 import json
 
-from medicitas_etl.settings import raw_root
+from medicitas_etl.extraction.batch_registry import RawBatchRegistry
+from medicitas_etl.settings import PostgresSource, raw_root
 from medicitas_etl.spark_session import build_spark
 from medicitas_etl.warehouse.transform_load import transform_and_load
 
@@ -19,8 +20,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--appointment-batch",
+        action="append",
         default=None,
-        help="optional specific appointment batch folder name (default: all completed batches)",
+        help="appointment batch folder to apply, repeatable (default: pending batches in olap_meta.raw_batch; "
+        "all completed batches when a date range is given)",
     )
     parser.add_argument(
         "--dimensions-batch",
@@ -45,14 +48,23 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def appointment_batches(args: argparse.Namespace) -> list[str] | None:
+    if args.appointment_batch is not None:
+        return args.appointment_batch
+    if args.start_date or args.end_date:
+        return None
+    return RawBatchRegistry(PostgresSource.olap_meta_from_env()).pending()
+
+
 def main() -> None:
     args = parse_args()
+    batches = appointment_batches(args)
     spark = build_spark("medicitas-transform-load-warehouse", enable_hive=True)
     try:
         summary = transform_and_load(
             spark=spark,
             raw_root=args.raw_root,
-            appointment_batch=args.appointment_batch,
+            appointment_batches=batches,
             dimensions_batch=args.dimensions_batch,
             schema_sql_path=args.schema_sql,
             start_date=args.start_date,

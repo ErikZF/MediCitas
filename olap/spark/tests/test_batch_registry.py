@@ -69,6 +69,12 @@ class InMemoryRawBatchConn:
                     self._answer(["batch_id", "window_after", "window_cut", "row_count"],
                                  [(r["batch_id"], r["window_after"], r["window_cut"], r["row_count"]) for r in found])
                     return
+                if s.startswith("SELECT batch_id FROM public.raw_batch WHERE dataset = %s AND applied_at IS NULL"):
+                    (dataset,) = params
+                    found = sorted((r for (d, _), r in table.items() if d == dataset and r["applied_at"] is None),
+                                   key=lambda r: r["window_cut"])
+                    self._answer(["batch_id"], [(r["batch_id"],) for r in found])
+                    return
                 if s.startswith("UPDATE public.raw_batch SET applied_at"):
                     applied_at, run_id, dataset = params
                     pending = [r for (d, _), r in table.items() if d == dataset and r["applied_at"] is None]
@@ -147,3 +153,12 @@ def test_a_run_summary_spans_its_batches() -> None:
 
 def test_a_run_that_extracted_nothing_reports_an_empty_window_at_the_checkpoint() -> None:
     assert summarize_run([], checkpoint=130) == RunWindow(None, 130, 130, 0)
+
+
+def test_pending_lists_the_batches_the_warehouse_has_not_applied_in_window_order() -> None:
+    registry = make_registry({})
+    registry.register(manifest(100, 130, 12), "run-2")
+    registry.register(manifest(0, 100, 100), "run-1")
+    assert registry.pending() == [ExtractionWindow(0, 100).batch_id, ExtractionWindow(100, 130).batch_id]
+    registry.mark_applied("run-2")
+    assert registry.pending() == []
