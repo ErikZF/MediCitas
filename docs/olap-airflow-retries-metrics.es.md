@@ -11,7 +11,7 @@ Endurecimiento productivo de la orquestación OLAP en Apache Airflow para MediCi
 | **Ejecución y reintentos sin solapamiento** | Ambos DAGs fijan `max_active_runs=1` y adquieren un candado transaccional (`pg_advisory_xact_lock`) en `olap_meta.public.etl_run`, evitando solapamientos entre reintentos, corridas programadas y backfills. |
 | **Recuperación automática** | `prepare_and_recover_run` retoma desde el último lote publicado en `raw_batch` ([olap-extraction](olap-extraction.es.md)), libera automáticamente corridas colgadas (>30 min) y limpia carpetas `raw` incompletas sin `manifest.json`. |
 | **Reintentos con backoff exponencial** | `retries=3`, `retry_delay=30s`, `retry_exponential_backoff=True`, `max_retry_delay=5m`, más `on_failure_callback` que registra el error en `etl_run` y libera el candado. |
-| **Soporte de rangos / backfill** | Tanto `medicitas_olap_pipeline` como `medicitas_olap_backfill` aceptan `start_date`, `end_date` (`YYYY-MM-DD`) y `after_seq`, sobrescribiendo únicamente las particiones `scheduled_month` afectadas mediante sobreescritura dinámica. |
+| **Soporte de rangos / backfill** | Tanto `medicitas_olap_pipeline` como `medicitas_olap_backfill` aceptan `start_date`, `end_date` (`YYYY-MM-DD`) y `after_seq`, reconstruyendo solo las particiones `scheduled_month` afectadas mediante el [protocolo de publicación](olap-publication.es.md). |
 | **Métricas `etl_run`** | Persistidas en `olap_meta.public.etl_run` y espejadas en `wh.etl_run` (Spark/Hive Parquet) con `run_id`, `dag_id`, `mode`, `batch_id`, `attempt_number`, `status`, `started_at`, `finished_at`, `duration_seconds`, `window_after`, `window_cut`, `date_range_start`, `date_range_end`, `rows_extracted`, `rows_loaded` y `error_message`. |
 
 ## DAGs

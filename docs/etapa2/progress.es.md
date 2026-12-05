@@ -12,12 +12,12 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 | R1 | Extracción por lotes (`E2-1`–`E2-3`) | 12 | `[x]` | — |
 | R2 | ETL con Spark (`E2-4`, `E2-5`) | 15 | `[x]` | — |
 | R3 | Orquestación con Airflow (`E2-6`) | 11 | `[~]` | Registrar ejecución real del DAG con falla y reintento |
-| R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Actualización del dashboard tras un lote en la pila; `warehouse.md` en inglés |
+| R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Actualización del dashboard tras un lote en la pila |
 | R5 | Calidad, seguridad y pruebas (`E2-10`, `CA7`–`CA8`) | 7 | `[~]` | Ejecutar `verify_isolation.py` en la pila (`CA7`); `CA8` |
 | R6 | Optimización medida (`E2-12`) | 5 | `[x]` | — |
 | R7 | SCD tipo 2 (`dim_professional`) | 5 | `[~]` | Ejecutar `verify_scd2_e2e.mjs` contra la pila activa |
-| R8 | Argumentación y defensa | 15 | `[ ]` | Preparación individual de defensa (recorrido, alternativas, fallas, límites) |
-| R9 | Profesionalidad y entrega (`E2-11`, Entregables) | 15 | `[~]` | Verificar instalación limpia, tag de Etapa 1, README de Etapa 2, video y declaración de IA |
+| R8 | Argumentación y defensa | 15 | `[~]` | Cada integrante ensaya la defensa individual |
+| R9 | Profesionalidad y entrega (`E2-11`, Entregables) | 15 | `[~]` | Instalación limpia con recursos medidos, tags de git, video |
 
 ## 2. Requisitos (`E2-1` – `E2-12` + SCD2)
 
@@ -27,11 +27,11 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[x]` **E2-4 · Carga inicial e incremental**: Corte y extracción incremental; cada ejecución aplica solo los lotes pendientes y reconstruye solo los meses afectados ([publicación](../olap-publication.es.md), `test_publication.py`).
 - `[x]` **E2-5 · Transformaciones PySpark y cuarentena**: Esquema explícito, normalización de zonas horarias, deduplicación entre ejecuciones y control de versiones (`transform_load.py`); rechazados con motivo en `wh.quarantine_appointment` ([cuarentena](../olap-quarantine.es.md), `test_quarantine.py`).
 - `[~]` **E2-6 · DAG de Airflow**: DAGs de pipeline y backfill con reintentos, parámetros, bloqueo de concurrencia y métricas existen (`olap/airflow/dags/`). **Pendiente**: evidenciar ejecución programada, manual, backfill y falla/reintento en la pila activa.
-- `[x]` **E2-7 · Warehouse dimensional**: Esquema estrella en Parquet catalogado en Hive Metastore, particionado por `scheduled_month` (`olap/warehouse/schema.sql`). **Pendiente**: agregar `docs/warehouse.md` en inglés.
+- `[x]` **E2-7 · Warehouse dimensional**: Esquema estrella en Parquet catalogado en Hive Metastore, particionado por `scheduled_month` (`olap/warehouse/schema.sql`, [warehouse](../warehouse.es.md)).
 - `[x]` **E2-8 · Actualizaciones idempotentes y publicación segura**: Deduplicación, monotonicidad de versión y vínculo de reprogramaciones (`test_transform_load.py`, `test_rescheduled_ca2.py`); staging separado, validación, registro `_publications`, compuerta `wh.v_publication_gate` y recuperación ([publicación](../olap-publication.es.md), `test_publication.py`).
 - `[~]` **E2-9 · Cuatro indicadores y dashboard Superset**: Cuatro vistas Spark SQL + `v_last_successful_load` + conciliación con control (`test_control_dataset.py`) + dashboard Superset (`provision_kpi_dashboard.py`, publicado automáticamente); sin caché de datos y con la compuerta de publicación, así que no hay resultados viejos ni parciales ([Superset](../olap-superset-security.es.md#caché-y-frescura)). **Pendiente**: verificar la actualización del dashboard tras un nuevo lote.
 - `[~]` **E2-10 · Aislamiento y privacidad**: Datos sintéticos, sin PII en extracción/warehouse; cuenta ETL `olap_reader` con permisos por columna, sin tablas con PII, de solo lectura y con contraseña desde el entorno ([cuenta ETL](../olap-extraction.es.md#cuenta-etl-olap_reader-e2-10), `olap-reader.test.ts`). Cuentas de clínica en Superset con un rol de lectura (sin SQL Lab, Explore ni edición), un rol y una regla RLS por clínica sobre los cinco datasets ([Superset](../olap-superset-security.es.md)). **Pendiente**: ejecutar `verify_isolation.py` en la pila.
-- `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)). **Pendiente**: verificar una instalación limpia; documentar versiones, puertos, recursos de máquina y comandos completos.
+- `[~]` **E2-11 · Ejecución local reproducible**: `olap/docker-compose.yml` con volúmenes persistentes; `warehouse-init` y `superset-init` crean el esquema, el dashboard, los roles, las reglas RLS y las cuentas al hacer `up` ([Superset](../olap-superset-security.es.md#orden-de-arranque)); versiones, puertos y comandos de arranque, carga, pruebas y limpieza en el [README](../../README.es.md#etapa-2--olap). **Pendiente**: verificar una instalación limpia y registrar los recursos medidos de la máquina.
 - `[x]` **E2-12 · Optimización medida**: Las consultas del dashboard leían todos los meses; unir `dim_date` también por `scheduled_month` activa la poda dinámica de particiones: mismos resultados, 24 veces menos bytes y mediana entre 12 y 15 % menor en 2 procesos × 5 corridas sobre 200 000 citas generadas ([informe](../olap-performance.es.md), `olap/perf/`).
 - `[~]` **SCD2 · Historia de `dim_professional` (módulo de tres)**: Claves sustitutas, vigencias sin solapes, asociación por fecha de creación e idempotencia probados en Spark (`scd2.py`, `test_professional_scd2.py`). **Pendiente**: ejecutar verificación E2E en pila activa (`verify_scd2_e2e.mjs`).
 
@@ -48,16 +48,14 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 
 ## 4. Entregables (Sección 7)
 
-- `[~]` **D1 · Código y versiones**: Crear tag de Etapa 1 y tag final de Etapa 2; asegurar paquete limpio sin `node_modules`, `.venv`, secretos reales ni volúmenes generados.
-- `[~]` **D2 · Documentación Markdown**: Actualizar `README.md`/`README.es.md` para Etapa 2, agregar diagrama de arquitectura de Etapa 2, protocolo de publicación/recuperación, política RLS, `docs/warehouse.md` en inglés, informe de rendimiento y cerrar matriz en `docs/etapa2/pruebas.es.md`.
+- `[~]` **D1 · Código y versiones**: `.gitignore` deja fuera `node_modules`, `.venv`, `.env` y volúmenes. **Pendiente**: tag del commit de entrega de la Etapa 1 y del commit final de la Etapa 2.
+- `[x]` **D2 · Documentación Markdown**: Sección de Etapa 2 e índice en el README, [diagrama de arquitectura](../olap-architecture.es.md), [warehouse](../warehouse.es.md), [publicación](../olap-publication.es.md), [RLS en Superset](../olap-superset-security.es.md), [rendimiento](../olap-performance.es.md), [matriz requisito–prueba](pruebas.es.md).
 - `[~]` **D3 · Resultados verificables**: Conjunto de control + CSV esperados listos (`olap/control-dataset/`); generador de rendimiento con semilla y resultados crudos (`olap/perf/`); agregar reportes/logs de pruebas de Etapa 2 y exportaciones automatizadas de Superset.
 - `[ ]` **D4 · Video (≤ 10 min)**: Mostrar operación OLTP → KPI en Superset, filtros, DAG, repetición sin duplicados y recuperación de carga interrumpida; enlazar desde el README.
-- `[~]` **D5 · Declaración de uso de IA**: Actualizar la declaración en `README.md`/`README.es.md` incluyendo herramientas, partes trabajadas y verificaciones de Etapa 2.
+- `[~]` **D5 · Declaración de uso de IA**: Párrafo de Etapa 2 en `README.md`/`README.es.md` (herramienta, partes, verificaciones). **Pendiente**: agregar cualquier otra herramienta que haya usado el equipo.
 
-## 5. Orden recomendado de ejecución (mayor impacto primero)
+## 5. Lo que falta
 
-1. **Cuarentena (`E2-5` / `CA5`) + Staging/Publicación por partición y recuperación (`E2-4`, `E2-8` / `CA4`)** — cierra las brechas principales de R2 (15 pts) y R4 (15 pts).
-2. **Roles por clínica, RLS en Superset y pruebas automatizadas de aislamiento (`E2-10` / `CA7`)** — cierra R5 (7 pts) y habilita el arranque automatizado de `E2-11`.
-3. **Generador de rendimiento + Optimización medida (`E2-12` / `CA8`)** — asegura R6 (5 pts).
-4. **Verificación E2E completa (`CA1`–`CA8` + `SCD2`) + Regresión Etapa 1 (`npm run test:all`)** — convierte los `[~]` en `[x]` con evidencia reproducible.
-5. **Cierre de entrega (`R9`)**: tags de Etapa 1/2, sincronización de README/docs de Etapa 2, declaración de IA actualizada y video ≤10 min.
+1. Ejecutar en la pila: `npm run test:all` (`CA8`), `verify_isolation.py` (`CA7`), actualización del dashboard tras un lote (`CA6`, `E2-9`), `verify_reschedule_e2e.mjs` (`CA2`) y `verify_scd2_e2e.mjs` (`SCD2`).
+2. Instalación limpia desde un volumen vacío y prueba de reinicio (`CA1`, `E2-11`), registrando `docker stats` para los recursos.
+3. Tags de git para la Etapa 1 y la Etapa 2 (`D1`), el video (`D4`) y el ensayo de defensa (`R8`).

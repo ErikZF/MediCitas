@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/ErikZF/MediCitas/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikZF/MediCitas/actions/workflows/ci.yml)
 
-Plataforma SaaS multi-tenant de citas médicas (Proyecto Semestral, Etapa 1 · OLTP), construida como microservicios en Node.js + TypeScript.
+Plataforma SaaS multi-tenant de citas médicas (Proyecto Semestral: Etapa 1 · OLTP y Etapa 2 · OLAP), construida como microservicios en Node.js + TypeScript.
 
 ## Estructura
 
@@ -21,6 +21,7 @@ packages/                librerías compartidas que los servicios importan por n
 database/                esquema de cada base
 deploy/                  manifiestos Kubernetes (Kustomize + Kind) y scripts de despliegue
 keycloak/                realm versionado
+olap/                    Etapa 2: DAGs de Airflow, jobs Spark, esquema del warehouse, configuración de Superset, experimentos
 docs/                    documentación
 postman/                 colección de demo y plantilla segura de entorno
 requests/                recorrido REST Client y ejemplo de entorno local
@@ -136,6 +137,41 @@ configuración aparte y pueden omitirse. La limpieza predeterminada de la etapa 
 elimina sus contenedores y volúmenes. Opciones, resultados registrados y límites:
 [informe de pruebas](docs/test-report.es.md).
 
+## Etapa 2 · OLAP
+
+Una capa analítica junto a los servicios: Airflow extrae por lotes los cambios confirmados de las
+tres bases OLTP, PySpark arma un esquema estrella en Parquet, Hive Metastore guarda el catálogo y
+Superset muestra los indicadores a través de Spark Thrift Server, con una regla RLS por clínica. Ver
+la [arquitectura](docs/olap-architecture.es.md).
+
+```bash
+docker compose --profile olap up --build -d
+docker compose --profile olap ps -a        # warehouse-init y superset-init terminan con código 0
+docker compose exec airflow airflow dags test medicitas_olap_pipeline
+```
+
+El primer comando también crea el esquema del warehouse, la conexión de Superset, el dashboard, los
+roles por clínica, las reglas RLS y las cuentas de clínica de `SUPERSET_CLINIC_ACCOUNTS`. Airflow está
+en <http://localhost:8081> y Superset en <http://localhost:8088>. Spark Thrift Server escucha en 10000
+y la interfaz de Spark en 4040.
+
+| Componente | Versión |
+| --- | --- |
+| PostgreSQL (OLTP / metadatos OLAP) | 18 / 16 |
+| Spark y PySpark | 3.5.10 |
+| Hive Metastore | 3.1.3 |
+| Airflow | 3.4.0 (Python 3.11) |
+| Superset | 6.1.0 |
+
+```bash
+cd olap/spark && pip install -r requirements-dev.txt && python -m pytest   # suite PySpark
+npm run test:all                                                           # regresión de Etapa 1, versionado, cuenta ETL
+docker compose --profile olap run --rm --entrypoint python superset-init /app/superset_bootstrap/verify_isolation.py
+docker compose --profile olap down        # detiene y conserva los volúmenes; agrega -v para borrarlos
+```
+
+Estado y evidencia: [avance](docs/etapa2/progress.es.md) y la [matriz requisito–prueba](docs/etapa2/pruebas.es.md).
+
 ## Documentación
 
 | Tema | Español | English |
@@ -155,6 +191,15 @@ elimina sus contenedores y volúmenes. Opciones, resultados registrados y límit
 | Índices y sus planes | [docs/indexes.es.md](docs/indexes.es.md) | [docs/indexes.md](docs/indexes.md) |
 | Informe de pruebas | [docs/test-report.es.md](docs/test-report.es.md) | [docs/test-report.md](docs/test-report.md) |
 | CI/CD | [docs/ci-cd.es.md](docs/ci-cd.es.md) | [docs/ci-cd.md](docs/ci-cd.md) |
+| Arquitectura de la Etapa 2 | [docs/olap-architecture.es.md](docs/olap-architecture.es.md) | [docs/olap-architecture.md](docs/olap-architecture.md) |
+| Extracción por lotes y cuenta ETL (Etapa 2) | [docs/olap-extraction.es.md](docs/olap-extraction.es.md) | [docs/olap-extraction.md](docs/olap-extraction.md) |
+| DAGs de Airflow y métricas (Etapa 2) | [docs/olap-airflow-retries-metrics.es.md](docs/olap-airflow-retries-metrics.es.md) | [docs/olap-airflow-retries-metrics.md](docs/olap-airflow-retries-metrics.md) |
+| Warehouse de citas (Etapa 2) | [docs/warehouse.es.md](docs/warehouse.es.md) | [docs/warehouse.md](docs/warehouse.md) |
+| Historia de profesionales, SCD2 (Etapa 2) | [docs/olap-professional-scd2.es.md](docs/olap-professional-scd2.es.md) | [docs/olap-professional-scd2.md](docs/olap-professional-scd2.md) |
+| Citas reprogramadas (Etapa 2) | [docs/olap-rescheduled-appointments.es.md](docs/olap-rescheduled-appointments.es.md) | [docs/olap-rescheduled-appointments.md](docs/olap-rescheduled-appointments.md) |
+| Indicadores y dashboard (Etapa 2) | [docs/etapa2/indicadores.es.md](docs/etapa2/indicadores.es.md) | [docs/etapa2/indicadores.md](docs/etapa2/indicadores.md) |
+| Conjunto de control (Etapa 2) | [docs/olap-control-dataset.es.md](docs/olap-control-dataset.es.md) | [docs/olap-control-dataset.md](docs/olap-control-dataset.md) |
+| Primer DAG y gráfico (Etapa 2) | [docs/olap-first-dag-superset.es.md](docs/olap-first-dag-superset.es.md) | [docs/olap-first-dag-superset.md](docs/olap-first-dag-superset.md) |
 | Cuarentena de citas (Etapa 2) | [docs/olap-quarantine.es.md](docs/olap-quarantine.es.md) | [docs/olap-quarantine.md](docs/olap-quarantine.md) |
 | Publicación por particiones (Etapa 2) | [docs/olap-publication.es.md](docs/olap-publication.es.md) | [docs/olap-publication.md](docs/olap-publication.md) |
 | Optimización medida (Etapa 2) | [docs/olap-performance.es.md](docs/olap-performance.es.md) | [docs/olap-performance.md](docs/olap-performance.md) |
@@ -197,3 +242,14 @@ diseño acordado y resolviera el problema planteado. Consideramos que la IA pued
 acelerar buena parte de la implementación cuando el equipo tiene claro qué quiere
 construir y guía ese trabajo. La responsabilidad por las decisiones, la revisión
 y el contenido final de esta entrega sigue siendo nuestra.
+
+En la Etapa 2 usamos Claude (Anthropic) como agente de programación dentro de
+nuestro repositorio. Implementó, en ramas separadas, el versionado OLTP y la
+extracción por lotes, la cuarentena, la publicación por particiones y su
+recuperación, el endurecimiento de la cuenta ETL, los roles, reglas RLS y prueba
+de aislamiento de Superset, el experimento de rendimiento, y borradores y
+traducciones de las guías de la Etapa 2. Definimos el alcance de cada tarea y las
+reglas que debía cumplir (sin datos de pacientes en la capa analítica, mínimo
+privilegio, pipelines repetibles, secretos fuera de git). Antes de unir cada rama
+revisamos el cambio y ejecutamos `npm run test:all`, la suite PySpark y el DAG en
+nuestra propia pila.

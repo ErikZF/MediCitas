@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/ErikZF/MediCitas/actions/workflows/ci.yml/badge.svg)](https://github.com/ErikZF/MediCitas/actions/workflows/ci.yml)
 
-Multi-tenant SaaS platform for medical appointments (semester project, Stage 1 · OLTP), built as Node.js + TypeScript microservices.
+Multi-tenant SaaS platform for medical appointments (semester project: Stage 1 · OLTP and Stage 2 · OLAP), built as Node.js + TypeScript microservices.
 
 ## Layout
 
@@ -21,6 +21,7 @@ packages/                shared libraries the services import by name,
 database/                schema of each database
 deploy/                  Kubernetes (Kustomize + Kind) manifests and deploy scripts
 keycloak/                versioned realm
+olap/                    Stage 2: Airflow DAGs, Spark jobs, warehouse schema, Superset setup, experiments
 docs/                    documentation
 postman/                 demo collection and safe environment template
 requests/                REST Client walkthrough and local environment example
@@ -134,6 +135,41 @@ existing database volumes. The temporary-realm Keycloak tests still need separat
 configuration and can skip. Default stage-1 cleanup removes its test containers
 and volumes. Options, recorded results and limits: [test report](docs/test-report.md).
 
+## Stage 2 · OLAP
+
+An analytical layer next to the services: Airflow extracts committed changes from the three OLTP
+databases in batches, PySpark builds a star schema in Parquet, Hive Metastore keeps the catalog and
+Superset shows the indicators through Spark Thrift Server, with one RLS rule per clinic. See the
+[architecture](docs/olap-architecture.md).
+
+```bash
+docker compose --profile olap up --build -d
+docker compose --profile olap ps -a        # warehouse-init and superset-init exit with code 0
+docker compose exec airflow airflow dags test medicitas_olap_pipeline
+```
+
+The first command also creates the warehouse schema, the Superset connection, the dashboard, the
+clinic roles, the RLS rules and the clinic accounts listed in `SUPERSET_CLINIC_ACCOUNTS`. Airflow is
+on <http://localhost:8081> and Superset on <http://localhost:8088>. Spark Thrift Server listens on
+10000 and the Spark UI on 4040.
+
+| Component | Version |
+| --- | --- |
+| PostgreSQL (OLTP / OLAP metadata) | 18 / 16 |
+| Spark and PySpark | 3.5.10 |
+| Hive Metastore | 3.1.3 |
+| Airflow | 3.4.0 (Python 3.11) |
+| Superset | 6.1.0 |
+
+```bash
+cd olap/spark && pip install -r requirements-dev.txt && python -m pytest   # PySpark suite
+npm run test:all                                                           # Stage 1 regression, versioning, ETL account
+docker compose --profile olap run --rm --entrypoint python superset-init /app/superset_bootstrap/verify_isolation.py
+docker compose --profile olap down        # stop and keep the volumes; add -v to delete them
+```
+
+Status and evidence: [progress](docs/etapa2/progress.md) and the [requirement–test matrix](docs/etapa2/pruebas.md).
+
 ## Documentation
 
 | Topic | English | Español |
@@ -153,6 +189,15 @@ and volumes. Options, recorded results and limits: [test report](docs/test-repor
 | Indexes and their plans | [docs/indexes.md](docs/indexes.md) | [docs/indexes.es.md](docs/indexes.es.md) |
 | Test report | [docs/test-report.md](docs/test-report.md) | [docs/test-report.es.md](docs/test-report.es.md) |
 | CI/CD | [docs/ci-cd.md](docs/ci-cd.md) | [docs/ci-cd.es.md](docs/ci-cd.es.md) |
+| Stage 2 architecture | [docs/olap-architecture.md](docs/olap-architecture.md) | [docs/olap-architecture.es.md](docs/olap-architecture.es.md) |
+| Batch extraction and ETL account (Stage 2) | [docs/olap-extraction.md](docs/olap-extraction.md) | [docs/olap-extraction.es.md](docs/olap-extraction.es.md) |
+| Airflow DAGs and run metrics (Stage 2) | [docs/olap-airflow-retries-metrics.md](docs/olap-airflow-retries-metrics.md) | [docs/olap-airflow-retries-metrics.es.md](docs/olap-airflow-retries-metrics.es.md) |
+| Appointment warehouse (Stage 2) | [docs/warehouse.md](docs/warehouse.md) | [docs/warehouse.es.md](docs/warehouse.es.md) |
+| Professional history, SCD2 (Stage 2) | [docs/olap-professional-scd2.md](docs/olap-professional-scd2.md) | [docs/olap-professional-scd2.es.md](docs/olap-professional-scd2.es.md) |
+| Rescheduled appointments (Stage 2) | [docs/olap-rescheduled-appointments.md](docs/olap-rescheduled-appointments.md) | [docs/olap-rescheduled-appointments.es.md](docs/olap-rescheduled-appointments.es.md) |
+| Indicators and dashboard (Stage 2) | [docs/etapa2/indicadores.md](docs/etapa2/indicadores.md) | [docs/etapa2/indicadores.es.md](docs/etapa2/indicadores.es.md) |
+| Control dataset (Stage 2) | [docs/olap-control-dataset.md](docs/olap-control-dataset.md) | [docs/olap-control-dataset.es.md](docs/olap-control-dataset.es.md) |
+| First DAG and chart (Stage 2) | [docs/olap-first-dag-superset.md](docs/olap-first-dag-superset.md) | [docs/olap-first-dag-superset.es.md](docs/olap-first-dag-superset.es.md) |
 | Appointment quarantine (Stage 2) | [docs/olap-quarantine.md](docs/olap-quarantine.md) | [docs/olap-quarantine.es.md](docs/olap-quarantine.es.md) |
 | Partition publication (Stage 2) | [docs/olap-publication.md](docs/olap-publication.md) | [docs/olap-publication.es.md](docs/olap-publication.es.md) |
 | Measured optimization (Stage 2) | [docs/olap-performance.md](docs/olap-performance.md) | [docs/olap-performance.es.md](docs/olap-performance.es.md) |
@@ -194,3 +239,13 @@ design and addressed the problem. We believe AI can speed up much of the
 implementation when the team understands what it wants to build and guides that
 work. We remain responsible for the decisions, the review and the final content
 of this submission.
+
+In Stage 2 we used Claude (Anthropic) as a coding agent inside our repository. It
+implemented, on separate branches, the OLTP versioning and batch extraction, the
+quarantine, the partition publication and its recovery, the hardening of the ETL
+account, the Superset roles, RLS rules and isolation check, the performance
+experiment, and drafts and translations of the Stage 2 guides. We set the scope of
+each task and the rules it had to follow (no patient data in the analytical layer,
+least privilege, repeatable pipelines, secrets outside git). Before merging each
+branch we reviewed the change and ran `npm run test:all`, the PySpark suite and the
+DAG on our own stack.
