@@ -64,23 +64,62 @@ kept, which is what E2-1 asks for.
 | Contract | `extraction/appointment_schema.py` | Explicit 14-column schema. The query selects only those, so `patient_id`, `cancel_reason` and user ids never leave the OLTP (E2-10). `conform` fails on a missing column and drops new ones. |
 | `PostgresCutProvider` | `extraction/postgres_source.py` | `SELECT etl_freeze_cut()` through psycopg2 in autocommit (control, not data). |
 | `JdbcAppointmentReader` | same | Reads the window with Spark JDBC, partitioned by `change_seq`. |
-| `RawBatchWriter` | `extraction/raw_batch_writer.py` | Parquet plus a `manifest.json` written last and atomically. |
-| `extract_appointments` | `extraction/extract_appointments.py` | The use case; depends only on the three ports. |
+| `RawBatchWriter` | `extraction/raw_batch_writer.py` | Writes to `_tmp/`, validates by re-reading, adds `manifest.json` and `_SUCCESS` and publishes with one atomic `rename`. |
+| `RawBatchRegistry` | `extraction/batch_registry.py` | Table `olap_meta.public.raw_batch`: extraction checkpoint and warehouse application state. |
+| `extract_appointments` | `extraction/extract_appointments.py` | The use case; depends only on its four ports. |
 
 Raw zone:
 
 ```
+/data/medicitas/raw/appointment/_tmp/<batch_id>.<random>/         (staging, never read)
 /data/medicitas/raw/appointment/<after:19>-<cut:19>/data/*.parquet
 /data/medicitas/raw/appointment/<after:19>-<cut:19>/manifest.json
+/data/medicitas/raw/appointment/<after:19>-<cut:19>/_SUCCESS
 ```
 
-A batch is ready **if and only if** its manifest exists. The manifest holds the batch, the
-window, whether it is the initial load, the rows counted by **re-reading** the Parquet, the
-schema and the time. Extracting the same window again rewrites the same folder. Timestamps are
-stored as UTC instants (`spark.sql.session.timeZone=UTC`).
+The manifest holds the batch, the window, whether it is the initial load, the rows counted by
+**re-reading** the Parquet, the schema and the time. Timestamps are stored as UTC instants
+(`spark.sql.session.timeZone=UTC`).
 
-Historical and incremental loads share one path: `--after 0` is the initial load, and its cut
-is the boundary with the first incremental one (`--after <cut>`).
+## Atomic batches and checkpoint (E2-2, E2-3, CA4)
+
+**Atomic publication.** The whole batch is written to `_tmp/`. Before publishing it is re-read:
+the persisted schema must equal the extracted one and the rows are counted from disk. Then
+`manifest.json` and `_SUCCESS` are written, and a single `rename` moves the folder to its final
+name. On one file system that `rename` is atomic: a reader sees the whole batch or none of it.
+If anything fails, the staging folder is removed and nothing is published.
+
+**A complete batch is never overwritten.** Extracting a published window again returns its
+manifest without touching the files, which are kept for audit. An old folder without
+`_SUCCESS` is replaced.
+
+**Two separate states** in `olap_meta.public.raw_batch` (one row per batch):
+
+| State | Column | When it changes |
+| --- | --- | --- |
+| Extraction checkpoint | `max(window_cut)` | When the batch is registered, **after** it is published and validated |
+| Warehouse application | `applied_at`, `applied_run_id` | In `etl_run_cli.py complete`, once the DAG finished loading |
+
+A warehouse failure therefore never forces a new extraction: the batch stays pending
+(`applied_at IS NULL`) and the next run applies it.
+
+**Resuming.** Without `--after`, the extractor starts at the registry checkpoint. An Airflow
+retry resumes after the last published batch and never repeats windows. The backfill and
+`dag_run.conf.after_seq` pass an explicit `--after`. If the cut were below the checkpoint (the
+OLTP was recreated and `olap_meta` was not), the window is invalid and the job fails instead of
+skipping changes.
+
+| Failure | What is left | What the retry does |
+| --- | --- | --- |
+| While writing | Only `_tmp/` (removed by the writer or `prepare_and_recover_run`) | Extracts again from the same checkpoint |
+| Between `rename` and registration | Published batch, no `raw_batch` row | Re-extracts the same window, finds the complete batch and registers it |
+| In transformation or load | Batch registered and pending | Extracts only what is new; the load also reads the pending batch |
+
+Historical and incremental loads share one path: the first run starts at 0 and its cut is the
+boundary with the first incremental one.
+
+`etl_run_cli.py complete` takes the window and rows from the batches of **that** run
+(`run_id`), not from the last batch by name.
 
 ## Commands
 
@@ -89,8 +128,11 @@ is the boundary with the first incremental one (`--after <cut>`).
 docker compose exec -T db_appointments sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < database/updates/appointments/upgrade-olap-versioning.sql
 
-# Historical load
+# Extract from the checkpoint (the first time, the historical load)
 docker compose exec airflow python /opt/airflow/spark_jobs/extract_appointments.py
+
+# Extracted batches and whether the warehouse applied them
+docker compose exec airflow python /opt/airflow/spark_jobs/etl_run_cli.py batches
 
 # Job tests (Spark local, Java 11 or 17)
 cd olap/spark && pip install -r requirements-dev.txt && python -m pytest
@@ -108,12 +150,13 @@ npm run test:all -- --no-e2e
 | same: changes after the cut fall in the next window; empty table = 0; `lock_timeout` | E2-2 |
 | same: reception books with no privilege on the sequence or the cut | E2-10 |
 | same: the upgrade backfills in `updated_at` order without touching it, and is repeatable | E2-11 |
-| `olap/spark/tests`: window, contract, no patient data, UTC, identical rewrite, empty window, failed write leaves no manifest | E2-1, E2-3, E2-10, CA3 |
+| `olap/spark/tests`: window, contract, no patient data, UTC, empty window | E2-1, E2-10 |
+| `test_extract_appointments.py`: publication with `_SUCCESS`, failed write or `rename` leaves no batch and no progress, retry without loss, published but unregistered batch, complete batch never overwritten | E2-3, CA3, CA4 |
+| `test_batch_registry.py` and `test_etl_run_metrics.py`: checkpoint from `raw_batch`, separate extraction and application, window of the run | E2-2, E2-3 |
 
 ## Limits of this step
 
-- The checkpoint is still passed by hand (`--after`). Persisting it after the batch is
-  validated, writing to `_tmp` and resuming after a failure belong to the incremental-load card.
-- Dimensions (`clinics_db`, `users_db`) are not extracted yet.
+- The transformation still reads every complete batch, not only the pending ones; rebuilding
+  by partition belongs to the publication card.
 - `olap-reader.sql` grants whole tables, `patient` and `app_user` included, and keeps the
   password in the SQL: the "harden the ETL account" card fixes it.

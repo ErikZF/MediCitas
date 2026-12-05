@@ -3,26 +3,12 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
-from pathlib import Path
 
+from medicitas_etl.extraction.batch_registry import RawBatchRegistry, summarize_run
 from medicitas_etl.metrics.etl_run import EtlRunStore, sync_etl_run_to_warehouse
 from medicitas_etl.settings import PostgresSource, raw_root
 from medicitas_etl.spark_session import build_spark
-from medicitas_etl.warehouse.transform_load import ensure_warehouse_schema, list_completed_batches
-
-
-def _latest_appointment_window(raw_dir: Path) -> tuple[str | None, int, int, int]:
-    batches = list_completed_batches(raw_dir / "appointment")
-    if not batches:
-        return None, 0, 0, 0
-    latest_manifest = json.loads((batches[-1] / "manifest.json").read_text(encoding="utf-8"))
-    window = latest_manifest.get("window", {})
-    return (
-        latest_manifest.get("batch_id"),
-        int(window.get("after_change_seq", 0)),
-        int(window.get("cut_change_seq", 0)),
-        int(latest_manifest.get("row_count", 0)),
-    )
+from medicitas_etl.warehouse.transform_load import ensure_warehouse_schema
 
 
 def main() -> None:
@@ -49,9 +35,12 @@ def main() -> None:
     fail.add_argument("--error", required=True)
 
     sub.add_parser("list", help="List recent etl_run rows as JSON.")
+    sub.add_parser("batches", help="List extracted raw batches, their windows and whether the warehouse applied them.")
 
     args = parser.parse_args()
-    store = EtlRunStore(PostgresSource.olap_meta_from_env())
+    meta = PostgresSource.olap_meta_from_env()
+    store = EtlRunStore(meta)
+    registry = RawBatchRegistry(meta)
 
     if args.command == "prepare":
         prepared = store.prepare_run(
@@ -67,7 +56,7 @@ def main() -> None:
         return
 
     if args.command == "complete":
-        batch_id, window_after, window_cut, rows_extracted = _latest_appointment_window(Path(args.raw_root))
+        run = summarize_run(registry.batches_for_run(args.run_id), registry.checkpoint())
         rows_loaded = args.rows_loaded
         if not args.skip_warehouse_sync:
             spark = build_spark("medicitas-sync-etl-run", enable_hive=True)
@@ -77,10 +66,10 @@ def main() -> None:
                     rows_loaded = int(spark.table("wh.fact_appointment").count())
                 result = store.complete_run(
                     run_id=args.run_id,
-                    batch_id=batch_id,
-                    window_after=window_after,
-                    window_cut=window_cut,
-                    rows_extracted=rows_extracted,
+                    batch_id=run.batch_id,
+                    window_after=run.window_after,
+                    window_cut=run.window_cut,
+                    rows_extracted=run.rows_extracted,
                     rows_loaded=rows_loaded,
                 )
                 mirrored = sync_etl_run_to_warehouse(spark, store.fetch_all())
@@ -90,12 +79,13 @@ def main() -> None:
         else:
             result = store.complete_run(
                 run_id=args.run_id,
-                batch_id=batch_id,
-                window_after=window_after,
-                window_cut=window_cut,
-                rows_extracted=rows_extracted,
+                batch_id=run.batch_id,
+                window_after=run.window_after,
+                window_cut=run.window_cut,
+                rows_extracted=run.rows_extracted,
                 rows_loaded=rows_loaded or 0,
             )
+        result["raw_batches_applied"] = registry.mark_applied(args.run_id)
         print(json.dumps(result, default=str))
         return
 
@@ -106,6 +96,11 @@ def main() -> None:
 
     if args.command == "list":
         print(json.dumps(store.fetch_all(), default=str, indent=2))
+        return
+
+    if args.command == "batches":
+        registry.ensure_table()
+        print(json.dumps(registry.fetch_all(), default=str, indent=2))
 
 
 if __name__ == "__main__":

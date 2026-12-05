@@ -20,8 +20,24 @@ class BatchWriter(Protocol):
     def write(self, frame: DataFrame, window: ExtractionWindow) -> dict[str, Any]: ...
 
 
-def extract_appointments(after: int, cut: CutProvider, reader: AppointmentReader, writer: BatchWriter) -> dict[str, Any] | None:
-    window = ExtractionWindow(after=after, cut=cut.freeze_cut())
+class BatchRegistry(Protocol):
+    def checkpoint(self) -> int: ...
+
+    def register(self, manifest: dict[str, Any], run_id: str | None) -> None: ...
+
+
+def extract_appointments(
+    cut: CutProvider,
+    reader: AppointmentReader,
+    writer: BatchWriter,
+    registry: BatchRegistry,
+    after: int | None = None,
+    run_id: str | None = None,
+) -> dict[str, Any] | None:
+    start = registry.checkpoint() if after is None else after
+    window = ExtractionWindow(after=start, cut=cut.freeze_cut())
     if window.is_empty:
         return None
-    return writer.write(conform(reader.read(window)), window)
+    manifest = writer.write(conform(reader.read(window)), window)
+    registry.register(manifest, run_id)
+    return manifest
