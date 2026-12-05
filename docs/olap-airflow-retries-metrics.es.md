@@ -36,3 +36,17 @@ docker compose exec airflow airflow dags test medicitas_olap_backfill \
 # Consultar las métricas etl_run
 docker compose exec airflow bash -c "PYTHONPATH=/opt/airflow/spark_jobs python /opt/airflow/spark_jobs/etl_run_cli.py list"
 ```
+
+## Permisos del volumen compartido
+
+El Metastore crea las carpetas de las tablas en `/data/medicitas/warehouse` como el usuario `hive`
+(uid `1000`) y Airflow las sobrescribe. Por eso `airflow` corre con `user: "1000:0"` (la imagen de
+Airflow admite cualquier uid con grupo `0`) y `olap-volume-init` deja el volumen con dueño `1000:0`
+antes de que arranquen. Sin esto, la tarea `transform_and_load_warehouse` falla con
+`Unable to clear output directory`. Un `umask` no sirve: Hadoop 3.3 asigna los permisos de las
+carpetas sin respetar `fs.permissions.umask-mask`.
+
+```bash
+docker compose exec -T airflow id -u                                 # 1000
+docker compose exec -T airflow ls -ln /data/medicitas/warehouse/wh.db # dueño 1000
+```

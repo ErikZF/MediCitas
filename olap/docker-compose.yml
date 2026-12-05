@@ -47,6 +47,14 @@ services:
     networks:
       - olap_net
 
+  olap-volume-init:
+    profiles: [olap]
+    image: postgres:16-alpine
+    command: ["sh", "-c", "chown -R 1000:0 /data/medicitas && chmod -R ug+rwX /data/medicitas"]
+    volumes:
+      - olap_shared_data:/data/medicitas
+    restart: "no"
+
   # Persistent Hive Metastore for catalogs like schemas, parquet paths, and partition divisions
   hive-metastore:
     profiles: [olap]
@@ -63,6 +71,8 @@ services:
       - olap_shared_data:/data/medicitas
     depends_on:
       olap-meta-init:
+        condition: service_completed_successfully
+      olap-volume-init:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9083'"]
@@ -117,6 +127,7 @@ services:
       context: ./olap/airflow
       dockerfile: Dockerfile
     container_name: airflow_MediCitas
+    user: "1000:0"
     command: standalone
     ports:
       - "${AIRFLOW_PORT:-8081}:8080"

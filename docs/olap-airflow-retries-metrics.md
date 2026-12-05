@@ -36,3 +36,17 @@ docker compose exec airflow airflow dags test medicitas_olap_backfill \
 # Inspect etl_run metrics
 docker compose exec airflow bash -c "PYTHONPATH=/opt/airflow/spark_jobs python /opt/airflow/spark_jobs/etl_run_cli.py list"
 ```
+
+## Shared volume permissions
+
+The Metastore creates the table folders under `/data/medicitas/warehouse` as user `hive`
+(uid `1000`) and Airflow overwrites them. So `airflow` runs with `user: "1000:0"` (the Airflow
+image supports any uid with group `0`) and `olap-volume-init` gives the volume owner `1000:0`
+before they start. Without it, `transform_and_load_warehouse` fails with
+`Unable to clear output directory`. A `umask` does not help: Hadoop 3.3 sets folder permissions
+without honoring `fs.permissions.umask-mask`.
+
+```bash
+docker compose exec -T airflow id -u                                 # 1000
+docker compose exec -T airflow ls -ln /data/medicitas/warehouse/wh.db # owner 1000
+```
