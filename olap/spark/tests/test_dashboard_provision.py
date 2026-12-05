@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 
-def test_provision_draft_is_repeatable_and_scopes_kpi_filters(monkeypatch):
+def test_provision_is_repeatable_publishes_and_scopes_kpi_filters(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "superset"))
     from provision_kpi_dashboard import DB_NAME, provision
 
@@ -46,8 +46,9 @@ def test_provision_draft_is_repeatable_and_scopes_kpi_filters(monkeypatch):
             return {}
 
     client = FakeSuperset()
-    dashboard_id = provision(client)
-    assert provision(client) == dashboard_id
+    dashboard_id, datasets = provision(client)
+    assert provision(client) == (dashboard_id, datasets)
+    assert set(datasets) == {row["view"] for row in client.resources["dataset"].values()}
     assert len(client.resources["chart"]) == 5
     assert len(client.resources["dataset"]) == 5
     for chart in client.resources["chart"].values():
@@ -59,7 +60,7 @@ def test_provision_draft_is_repeatable_and_scopes_kpi_filters(monkeypatch):
             assert form["x_axis"] == ("status" if chart["slice_name"].endswith("Citas por estado")
                                       else "scheduled_month")
     dashboard = client.resources["dashboard"][dashboard_id]
-    assert dashboard["published"] is False
+    assert dashboard["published"] is True
     filters = json.loads(dashboard["json_metadata"])["native_filter_configuration"]
     assert [item["filterType"] for item in filters] == ["filter_time"] + ["filter_select"] * 3
     load = next(key for key, chart in client.resources["chart"].items() if chart["viz_type"] == "table")
