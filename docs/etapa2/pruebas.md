@@ -29,7 +29,7 @@ evidence for checks outside the suite.
 | CA2 · Appointment workflow | `test_rescheduled_ca2.py` checks the links in Spark and that rescheduled appointments are excluded from the cancellation rate. | Run the [API and DAG workflow](../../olap/spark/scripts/verify_reschedule_e2e.mjs). |
 | CA3 · Replay | `test_extract_appointments.py` checks that replaying the window replaces the batch. | Replay the full load through the DAG. |
 | CA4 · Failure and recovery | `test_extract_appointments.py` checks that a failed write leaves no manifest. `test_etl_run_metrics.py` checks recovery of the run lock. | Inject a failure during partition publication. |
-| CA5 · Quality and reconciliation | `test_control_dataset.py` compares facts with the control CSV and checks that rejected rows stay out of the fact table. | Verify the reasons stored in quarantine when #114 is merged. |
+| CA5 · Quality and reconciliation | `test_control_dataset.py` compares facts with the control CSV and quarantine with `expected_rejected.csv` (appointment and reason). `test_quarantine.py` covers each reason and its precedence. | — |
 | CA6 · KPIs | `test_control_dataset.py` checks each filter separately, empty periods, zero denominators, lead time for the replacement appointment, and the last successful load. | Verify the four charts with clinic roles in #117. |
 | CA7 · Isolation | [Extraction contract and roles](../olap-extraction.es.md) as a configuration reference. | Test dataset access and RLS with two clinic accounts. |
 | CA8 · Stage 1 regression | Standalone integration command `npm run test:all` in [package.json](../../package.json). | Run the suite and compare with the Stage 1 baseline. |

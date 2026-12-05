@@ -155,6 +155,7 @@ elimina sus contenedores y volúmenes. Opciones, resultados registrados y límit
 | Índices y sus planes | [docs/indexes.es.md](docs/indexes.es.md) | [docs/indexes.md](docs/indexes.md) |
 | Informe de pruebas | [docs/test-report.es.md](docs/test-report.es.md) | [docs/test-report.md](docs/test-report.md) |
 | CI/CD | [docs/ci-cd.es.md](docs/ci-cd.es.md) | [docs/ci-cd.md](docs/ci-cd.md) |
+| Cuarentena de citas (Etapa 2) | [docs/olap-quarantine.es.md](docs/olap-quarantine.es.md) | [docs/olap-quarantine.md](docs/olap-quarantine.md) |
 | Despliegue en Kubernetes | [deploy/README.es.md](deploy/README.es.md) | [deploy/README.md](deploy/README.md) |
 | Capa de datos `@medicitas/db` | [packages/db/README.es.md](packages/db/README.es.md) | [packages/db/README.md](packages/db/README.md) |
 

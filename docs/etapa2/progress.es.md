@@ -10,7 +10,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 | ID | Criterio | Pts | Estado | Brechas principales |
 | --- | --- | ---: | :---: | --- |
 | R1 | Extracción por lotes (`E2-1`–`E2-3`) | 12 | `[~]` | Ejecutar prueba E2E de versionado y desempates en PostgreSQL |
-| R2 | ETL con Spark (`E2-4`, `E2-5`) | 15 | `[~]` | Persistir cuarentena con motivo de rechazo; carga incremental por partición afectada |
+| R2 | ETL con Spark (`E2-4`, `E2-5`) | 15 | `[~]` | Carga incremental por partición afectada |
 | R3 | Orquestación con Airflow (`E2-6`) | 11 | `[~]` | Registrar ejecución real del DAG con falla y reintento |
 | R4 | Warehouse e indicadores (`E2-7`–`E2-9`) | 15 | `[~]` | Protocolo de staging/publicación con bloqueo de consultas ante fallas; `warehouse.md` en inglés |
 | R5 | Calidad, seguridad y pruebas (`E2-10`, `CA7`–`CA8`) | 7 | `[~]` | Roles por clínica, reglas RLS en Superset y pruebas automatizadas de aislamiento (`CA7`) |
@@ -25,7 +25,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[~]` **E2-2 · Selección incremental y punto de control**: Límites de ventana y avance del punto de control tras persistir implementados (`window.py`, `extract_appointments.py`, `etl_run.py`). **Pendiente**: prueba de integración de versionado y desempates en PostgreSQL.
 - `[x]` **E2-3 · Lotes recuperables**: Lotes validados por manifiesto, escrituras incompletas ignoradas y reprocesamiento probado (`raw_batch_writer.py`, `test_extract_appointments.py`).
 - `[~]` **E2-4 · Carga inicial e incremental**: Corte y extracción incremental funcionan. **Pendiente**: evitar recargar todos los lotes y sobrescribir toda la tabla de hechos; reconstruir solo las particiones afectadas.
-- `[~]` **E2-5 · Transformaciones PySpark y cuarentena**: Esquema explícito, normalización de zonas horarias, deduplicación entre ejecuciones y control de versiones funcionan (`transform_load.py`). **Pendiente**: guardar registros rechazados por separado con su motivo (cuarentena).
+- `[x]` **E2-5 · Transformaciones PySpark y cuarentena**: Esquema explícito, normalización de zonas horarias, deduplicación entre ejecuciones y control de versiones (`transform_load.py`); rechazados con motivo en `wh.quarantine_appointment` ([cuarentena](../olap-quarantine.es.md), `test_quarantine.py`).
 - `[~]` **E2-6 · DAG de Airflow**: DAGs de pipeline y backfill con reintentos, parámetros, bloqueo de concurrencia y métricas existen (`olap/airflow/dags/`). **Pendiente**: evidenciar ejecución programada, manual, backfill y falla/reintento en la pila activa.
 - `[x]` **E2-7 · Warehouse dimensional**: Esquema estrella en Parquet catalogado en Hive Metastore, particionado por `scheduled_month` (`olap/warehouse/schema.sql`). **Pendiente**: agregar `docs/warehouse.md` en inglés.
 - `[~]` **E2-8 · Actualizaciones idempotentes y publicación segura**: Deduplicación, monotonicidad de versión y vínculo de reprogramaciones funcionan (`test_transform_load.py`, `test_rescheduled_ca2.py`). **Pendiente**: zona de preparación (staging), reconstrucción solo de particiones afectadas, registro de publicación y bloqueo de consultas analíticas durante publicación/recuperación ante fallas.
@@ -41,7 +41,7 @@ Leyenda: `[x]` Completo · `[~]` Parcial / falta evidencia E2E · `[ ]` Pendient
 - `[~]` **CA2 · Recorrido real OLTP → OLAP**: Pruebas de reprogramación en Spark pasan (`test_rescheduled_ca2.py`). **Pendiente**: recorrido E2E con API (crear/cancelar/finalizar y reprogramar) + DAG (`verify_reschedule_e2e.mjs`).
 - `[~]` **CA3 · Repetición / idempotencia**: Repetición de lote verificada en Spark (`test_extract_appointments.py`, `test_transform_load.py`). **Pendiente**: repetir carga completa vía DAG sobre el warehouse publicado.
 - `[~]` **CA4 · Recuperación ante fallas**: Interrupción de extracción y recuperación de lock probadas. **Pendiente**: prueba automatizada que interrumpa publicación de partición Parquet, manteniendo consultas bloqueadas hasta recuperar sin perder citas ajenas al lote.
-- `[~]` **CA5 · Calidad y orden**: Control de versiones atrasadas y conciliación con CSV de control pasan (`test_control_dataset.py`). **Pendiente**: verificar almacenamiento de rechazados en cuarentena con motivo.
+- `[x]` **CA5 · Calidad y orden**: Control de versiones atrasadas y conciliación con CSV de control pasan; la cuarentena coincide exactamente con `expected_rejected.csv` (`test_control_dataset.py`, `test_quarantine.py`).
 - `[~]` **CA6 · Conciliación de KPIs**: Cuatro vistas, periodos vacíos, denominadores nulos y anticipación pasan en Spark (`test_control_dataset.py`). **Pendiente**: verificar los cuatro gráficos y su actualización tras un lote en Superset.
 - `[ ]` **CA7 · Aislamiento por clínica**: Prueba automatizada con cuentas restringidas de Superset sobre gráficos, consultas de datasets, manipulación de parámetros y respuestas cacheadas.
 - `[ ]` **CA8 · Regresión Etapa 1 y medición**: Ejecutar `npm run test:all` (concurrencia, autenticación, RLS y caché) y reproducir el experimento de optimización `E2-12`.
