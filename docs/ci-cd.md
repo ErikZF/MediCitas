@@ -9,44 +9,16 @@ MediCitas uses GitHub Actions for CI. `main` contains only `ci.yml`; there is no
 
 ## 1. Pipeline architecture
 
-The diagram below is historical and remains unchanged. Its CD branch, tag trigger
-and sequential job dependencies do not describe the current workflow. The current
-jobs and their dependencies are listed in section 2.
+The four test and build jobs depend on `quality`, then run in parallel.
 
 ```mermaid
 flowchart TD
-    subgraph Eventos["Triggers"]
-        PR["Pull request to main"]
-        PushMain["Push to main / tags"]
-    end
-
-    subgraph CI["CI pipeline (.github/workflows/ci.yml)"]
-        direction TB
-        Quality["Job: Typecheck & Quality\n(npm run typecheck)"]
-        UnitTest["Job: Unit Tests\n(npm test)"]
-        
-        subgraph PostgresService["PostgreSQL service container"]
-            PG["postgres:18-alpine\n(healthcheck enabled)"]
-        end
-        
-        IntegTest["Job: DB Integration & Concurrency\n(npm run test:all -- --external --no-e2e)\n- every workspace suite\n- RLS, lifecycle, cache, audit\n- races (I1, I2, I3)"]
-        E2E["Job: End-to-end against Docker Compose\n(cp .env.example .env; npm run test:e2e)"]
-        DockerBuild["Job: Docker Build Validation\nMatrix: 5 microservices\n(edge-gateway, clinics, users, appointments, audit)"]
-
-        Quality --> UnitTest
-        UnitTest --> IntegTest
-        Quality --> E2E
-        IntegTest --> DockerBuild
-    end
-
-    subgraph CD["CD pipeline (.github/workflows/cd.yml)"]
-        direction TB
-        Publish["Job: Build & Push to GHCR\nghcr.io/<owner>/medicitas-<service>\nTags: :latest, :sha-<commit>, :semver"]
-    end
-
-    PR --> CI
-    PushMain --> CI
-    PushMain --> CD
+    PR["Pull request → main"] --> Quality["quality: typecheck + seed:check"]
+    Push["Push → main, feat/**, fix/**"] --> Quality
+    Quality --> Unit["unit-tests: npm test"]
+    Quality --> Integration["integration-tests: PostgreSQL 18 + Redis 7; test:all --external --no-e2e"]
+    Quality --> E2E["e2e-compose: npm run test:e2e"]
+    Quality --> Build["docker-build: 5 services; push: false"]
 ```
 
 ---

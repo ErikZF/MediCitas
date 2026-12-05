@@ -12,20 +12,19 @@ una modificación, no una comprobación de lectura.
 
 ## Arquitectura
 
-Se conserva el diagrama original. Sus puertos de dominio 3001-3004 y la flecha
-JWKS hacia el gateway están desactualizados: todos los servicios de dominio usan
-3000 internamente y verifican sus tokens. Los prefijos del gateway tienen
-excepciones para horarios, asociaciones e historial; vea la [API](../docs/api.es.md).
+Los servicios de dominio escuchan en `3000` y verifican sus JWT. El gateway reenvía
+las peticiones; horarios, asociaciones e historial tienen rutas específicas en la
+[API](../docs/api.es.md).
 
 ```mermaid
 flowchart LR
   Client["Cliente (localhost:3000 / :8080)"] -->|"NodePort 30080 / Ingress"| Gateway["edge-gateway (:3000)"]
   Client -->|"NodePort 30880 / Ingress"| Keycloak["keycloak (:8080, mgmt :9000)"]
 
-  Gateway -->|"/clinics, /clinic, /services, /specialties"| Clinics["clinics-service (:3001)"]
-  Gateway -->|"/professionals, /patients, /users"| Users["users-service (:3002)"]
-  Gateway -->|"/appointments, /availability, /agenda, ..."| Appts["appointments-service (:3003)"]
-  Gateway -->|"/audit"| Audit["audit-service (:3004)"]
+  Gateway -->|"/clinics, /clinic, /services, /specialties"| Clinics["clinics-service (:3000)"]
+  Gateway -->|"/professionals, /patients, /users"| Users["users-service (:3000)"]
+  Gateway -->|"/appointments, /availability, /agenda, ..."| Appts["appointments-service (:3000)"]
+  Gateway -->|"/audit"| Audit["audit-service (:3000)"]
 
   Clinics --> DBClinics[("db-clinics (PG 18)")]
   Users --> DBUsers[("db-users (PG 18)")]
@@ -35,7 +34,10 @@ flowchart LR
   Audit --> DBLogs[("db-logs (PG 18)")]
 
   SeedJob["Job keycloak-seed"] -.->|"Configuración inicial"| Keycloak
-  Keycloak -.->|"JWKS / OIDC"| Gateway
+  Clinics -.->|"JWKS"| Keycloak
+  Users -.->|"JWKS"| Keycloak
+  Appts -.->|"JWKS"| Keycloak
+  Audit -.->|"JWKS"| Keycloak
 ```
 
 ## Estructura de carpetas

@@ -9,44 +9,16 @@ MediCitas usa GitHub Actions para CI. `main` contiene solo `ci.yml`; no hay
 
 ## 1. Arquitectura del Pipeline
 
-El diagrama siguiente es histórico y se conserva sin cambios. Su rama CD, el
-disparador por tags y las dependencias secuenciales no describen el workflow
-actual. La sección 2 detalla los jobs y sus dependencias actuales.
+Los cuatro jobs de pruebas y construcción dependen de `quality` y después corren en paralelo.
 
 ```mermaid
 flowchart TD
-    subgraph Eventos["Disparadores"]
-        PR["Pull Request hacia main"]
-        PushMain["Push a main / tags"]
-    end
-
-    subgraph CI["Pipeline de CI (.github/workflows/ci.yml)"]
-        direction TB
-        Quality["Job: Typecheck & Quality\n(npm run typecheck)"]
-        UnitTest["Job: Unit Tests\n(npm test)"]
-        
-        subgraph PostgresService["Contenedor de Servicio PostgreSQL"]
-            PG["postgres:18-alpine\n(healthcheck activo)"]
-        end
-        
-        IntegTest["Job: DB Integration & Concurrency\n(npm run test:all -- --external --no-e2e)\n- todas las suites de los workspaces\n- RLS, ciclo de vida, caché, bitácora\n- carreras (I1, I2, I3)"]
-        E2E["Job: End-to-end contra Docker Compose\n(cp .env.example .env; npm run test:e2e)"]
-        DockerBuild["Job: Docker Build Validation\nMatriz: 5 microservicios\n(edge-gateway, clinics, users, appointments, audit)"]
-
-        Quality --> UnitTest
-        UnitTest --> IntegTest
-        Quality --> E2E
-        IntegTest --> DockerBuild
-    end
-
-    subgraph CD["Pipeline de CD (.github/workflows/cd.yml)"]
-        direction TB
-        Publish["Job: Build & Push a GHCR\nghcr.io/<owner>/medicitas-<service>\nTags: :latest, :sha-<commit>, :semver"]
-    end
-
-    PR --> CI
-    PushMain --> CI
-    PushMain --> CD
+    PR["Pull request → main"] --> Quality["quality: typecheck + seed:check"]
+    Push["Push → main, feat/**, fix/**"] --> Quality
+    Quality --> Unit["unit-tests: npm test"]
+    Quality --> Integration["integration-tests: PostgreSQL 18 + Redis 7; test:all --external --no-e2e"]
+    Quality --> E2E["e2e-compose: npm run test:e2e"]
+    Quality --> Build["docker-build: 5 servicios; push: false"]
 ```
 
 ---
