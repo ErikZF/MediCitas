@@ -21,6 +21,8 @@ databases already have the onboarding fields. Existing volumes keep their schema
 | Patient audit outbox, then relay access | [upgrade-patient-audit-outbox.sql](../database/updates/users/upgrade-patient-audit-outbox.sql), then [upgrade-audit-relay.sql](../database/updates/users/upgrade-audit-relay.sql) |
 | Appointment duration limit and indexes | [appointments/upgrade-e10-indexes.sql](../database/updates/appointments/upgrade-e10-indexes.sql) |
 | Audit query indexes | [logs/upgrade-e10-indexes.sql](../database/updates/logs/upgrade-e10-indexes.sql) |
+| Appointment `version`, `change_seq` and the extraction cut (Stage 2) | [appointments/upgrade-olap-versioning.sql](../database/updates/appointments/upgrade-olap-versioning.sql) |
+| Professional history (SCD2) with one initial version per professional, then [olap-reader.sql](../database/users/olap-reader.sql) (Stage 2) | [users/upgrade-professional-history.sql](../database/updates/users/upgrade-professional-history.sql) |
 
 These are targeted updates, with no automatic migration runner. Adding
 `is_first_admin` sets existing rows to `false`; it does not identify the original

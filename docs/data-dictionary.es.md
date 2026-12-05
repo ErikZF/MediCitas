@@ -21,6 +21,8 @@ ya tiene los campos del alta inicial. Los volúmenes existentes conservan su esq
 | Outbox de contacto y luego acceso del relay | [upgrade-patient-audit-outbox.sql](../database/updates/users/upgrade-patient-audit-outbox.sql), luego [upgrade-audit-relay.sql](../database/updates/users/upgrade-audit-relay.sql) |
 | Límite de duración de cita e índices | [appointments/upgrade-e10-indexes.sql](../database/updates/appointments/upgrade-e10-indexes.sql) |
 | Índices de consulta de auditoría | [logs/upgrade-e10-indexes.sql](../database/updates/logs/upgrade-e10-indexes.sql) |
+| `version`, `change_seq` de citas y corte de extracción (Etapa 2) | [appointments/upgrade-olap-versioning.sql](../database/updates/appointments/upgrade-olap-versioning.sql) |
+| Historia de profesionales (SCD2) con una versión inicial por profesional, luego [olap-reader.sql](../database/users/olap-reader.sql) (Etapa 2) | [users/upgrade-professional-history.sql](../database/updates/users/upgrade-professional-history.sql) |
 
 Son actualizaciones puntuales, sin ejecutor automático de migraciones. Al agregar
 `is_first_admin`, las filas existentes quedan en `false`; el administrador original

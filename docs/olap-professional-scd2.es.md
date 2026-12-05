@@ -18,6 +18,22 @@ Versionamiento Slowly Changing Dimension Tipo 2 (SCD2) para `wh.dim_professional
      `created_at >= valid_from AND (valid_to IS NULL OR created_at < valid_to)`.
    - `wh.v_appointment_detail` expone `professional_specialty_ids`, `professional_valid_from` y `professional_valid_to`.
 
+## Volúmenes existentes de `users_db`
+
+`init.sql` solo se ejecuta con el volumen vacío. Un volumen creado antes de este cambio no tiene
+`professional_history`, o la tiene vacía para los profesionales del seed, así que el primer cambio
+de especialidad crea una sola versión y las citas de antes y después no pueden apuntar a versiones
+distintas. [`upgrade-professional-history.sql`](../database/updates/users/upgrade-professional-history.sql)
+crea la tabla, las funciones y los triggers, y abre una versión inicial para cada profesional que no
+tenga ninguna. Se puede ejecutar otra vez sin cambios. Después aplica `olap-reader.sql` para que la
+cuenta ETL pueda leer la tabla:
+
+```powershell
+foreach ($f in 'updates/users/upgrade-professional-history.sql', 'users/olap-reader.sql') {
+  Get-Content "database/$f" -Raw | docker compose exec -T db_users sh -c 'psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB'
+}
+```
+
 ## Verificación
 
 ```bash
