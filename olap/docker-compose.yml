@@ -22,7 +22,8 @@ services:
     networks:
       - olap_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${OLAP_META_USER} -d ${OLAP_META_DB}"]
+      # The entrypoint's temporary init server accepts sockets only; consumers use TCP.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${OLAP_META_USER} -d ${OLAP_META_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
