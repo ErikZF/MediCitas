@@ -10,9 +10,9 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 | ID | Criterion | Pts | Status | Primary Gaps |
 | --- | --- | ---: | :---: | --- |
 | R1 | Batch extraction (`E2-1`–`E2-3`) | 12 | `[~]` | Run PostgreSQL versioning & tie-break E2E proof |
-| R2 | Spark ETL (`E2-4`, `E2-5`) | 15 | `[~]` | Incremental partition-only load |
+| R2 | Spark ETL (`E2-4`, `E2-5`) | 15 | `[x]` | — |
 | R3 | Airflow orchestration (`E2-6`) | 11 | `[~]` | Capture live DAG run + failure/retry recovery evidence |
-| R4 | Warehouse & KPIs (`E2-7`–`E2-9`) | 15 | `[~]` | Partition staging/publish protocol + query lock on failure; English `warehouse.md` |
+| R4 | Warehouse & KPIs (`E2-7`–`E2-9`) | 15 | `[~]` | Dashboard cache after publishing; English `warehouse.md` |
 | R5 | Quality, security & tests (`E2-10`, `CA7`–`CA8`) | 7 | `[~]` | Superset clinic roles, RLS rules & automated isolation tests (`CA7`) |
 | R6 | Measured optimization (`E2-12`) | 5 | `[ ]` | Tunable perf dataset generator, 3-run before/after benchmark & report |
 | R7 | SCD Type 2 (`dim_professional`) | 5 | `[~]` | Run `verify_scd2_e2e.mjs` against live stack |
@@ -24,11 +24,11 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 - `[x]` **E2-1 · Source data contract**: OLTP versioning (`database/appointments/init.sql`, `upgrade-olap-versioning.sql`), no physical deletes, extraction schema documented (`docs/olap-extraction.md`).
 - `[~]` **E2-2 · Incremental selection & checkpoint**: Window bounds and checkpoint-after-persist implemented (`window.py`, `extract_appointments.py`, `etl_run.py`). **Left**: run PostgreSQL versioning & concurrent tie-break integration test.
 - `[x]` **E2-3 · Recoverable raw batches**: Manifest-gated batches, incomplete writes ignored, replay tested (`raw_batch_writer.py`, `test_extract_appointments.py`).
-- `[~]` **E2-4 · Initial & incremental load**: Cutoff and checkpointed extraction work. **Left**: stop reloading all batches/overwriting the entire fact table on incremental runs; rebuild only affected partitions.
+- `[x]` **E2-4 · Initial & incremental load**: Cutoff and checkpointed extraction; each run applies only pending batches and rebuilds only the affected months ([publication](../olap-publication.md), `test_publication.py`).
 - `[x]` **E2-5 · PySpark transformations & quarantine**: Explicit schema, TZ normalization, cross-run dedup, and version ordering (`transform_load.py`); rejected records with a reason in `wh.quarantine_appointment` ([quarantine](../olap-quarantine.md), `test_quarantine.py`).
 - `[~]` **E2-6 · Airflow DAG**: Pipeline & backfill DAGs with retries, params, concurrency lock, and run metrics exist (`olap/airflow/dags/`). **Left**: verify scheduled, manual, backfill, and failure/retry runs on the live stack.
 - `[x]` **E2-7 · Dimensional warehouse**: Star schema in Parquet registered in Hive Metastore, partitioned by `scheduled_month` (`olap/warehouse/schema.sql`). **Left**: add English `docs/warehouse.md` for bilingual parity.
-- `[~]` **E2-8 · Idempotent updates & safe publication**: Dedup, version monotonicity, and reschedule lineage work (`test_transform_load.py`, `test_rescheduled_ca2.py`). **Left**: staging area + affected-partition-only rebuild + publish log + block analytical queries during publication/failure recovery until completed or rolled back.
+- `[x]` **E2-8 · Idempotent updates & safe publication**: Dedup, version monotonicity, and reschedule lineage (`test_transform_load.py`, `test_rescheduled_ca2.py`); separate staging, validation, `_publications` log, `wh.v_publication_gate` gate and recovery ([publication](../olap-publication.md), `test_publication.py`).
 - `[~]` **E2-9 · Four KPIs & Superset dashboard**: Four Spark SQL views + `v_last_successful_load` + control reconciliation (`test_control_dataset.py`) + Superset dashboard (`provision_kpi_dashboard.py`, `cache_timeout: -1`). **Left**: verify live dashboard refresh after a new batch and document cache/publish-blocking guarantees.
 - `[~]` **E2-10 · Isolation & privacy**: Synthetic data, PII excluded/tested, `olap-reader.sql` least-privilege roles. **Left**: provision restricted per-clinic Superset accounts, roles (no SQL Lab/edit), and RLS rules on all datasets; prove no cross-clinic leak via charts, datasets, tampered params, or cache.
 - `[~]` **E2-11 · Reproducible local execution**: `olap/docker-compose.yml` exists with persistent volumes. **Left**: automate Superset init + dashboard/roles/RLS import on `docker compose up --build -d`; document exact versions, ports, machine resources, and full start/load/test/clean commands.
@@ -39,8 +39,8 @@ Status legend: `[x]` Done · `[~]` Partial / needs E2E evidence · `[ ]` Not sta
 
 - `[ ]` **CA1 · Clean install & persistence**: Fresh startup via documented commands, initial load + DAG + queries, restart Spark/Hive/Superset and confirm tables & dashboard persist.
 - `[~]` **CA2 · Real OLTP → OLAP flow**: Spark reschedule tests pass (`test_rescheduled_ca2.py`). **Left**: run live API create/cancel/finish + reschedule E2E (`verify_reschedule_e2e.mjs`) through the DAG.
-- `[~]` **CA3 · Replay / idempotency**: Duplicate batch replay verified in Spark (`test_extract_appointments.py`, `test_transform_load.py`). **Left**: verify full replay through the DAG against the published warehouse.
-- `[~]` **CA4 · Failure & recovery**: Interrupted extraction & run-lock recovery tested. **Left**: automated test interrupting Parquet partition publication, proving queries stay blocked until recovery and untouched appointments remain intact.
+- `[~]` **CA3 · Replay / idempotency**: Batch replay and replay of the same published change verified in Spark (`test_extract_appointments.py`, `test_publication.py`). **Left**: verify full replay through the DAG against the published warehouse.
+- `[x]` **CA4 · Failure & recovery**: Interrupted extraction, registration and run lock tested; a test interrupts a partition publication and proves queries stay blocked until recovery with untouched appointments intact (`test_extract_appointments.py`, `test_etl_run_metrics.py`, `test_publication.py`).
 - `[x]` **CA5 · Quality & version ordering**: Out-of-order version protection & control CSV reconciliation pass; quarantine matches `expected_rejected.csv` exactly (`test_control_dataset.py`, `test_quarantine.py`).
 - `[~]` **CA6 · KPI reconciliation**: All 4 views, empty periods, null denominators, and lead time pass in Spark (`test_control_dataset.py`). **Left**: verify all 4 charts & refresh after a new batch in Superset.
 - `[ ]` **CA7 · Clinic isolation**: Automated test using restricted Superset clinic accounts across charts, dataset queries, manipulated parameters, and cached responses.

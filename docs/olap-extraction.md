@@ -156,7 +156,5 @@ npm run test:all -- --no-e2e
 
 ## Limits of this step
 
-- The transformation still reads every complete batch, not only the pending ones; rebuilding
-  by partition belongs to the publication card.
 - `olap-reader.sql` grants whole tables, `patient` and `app_user` included, and keeps the
   password in the SQL: the "harden the ETL account" card fixes it.

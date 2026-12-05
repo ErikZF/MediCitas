@@ -154,6 +154,7 @@ and volumes. Options, recorded results and limits: [test report](docs/test-repor
 | Test report | [docs/test-report.md](docs/test-report.md) | [docs/test-report.es.md](docs/test-report.es.md) |
 | CI/CD | [docs/ci-cd.md](docs/ci-cd.md) | [docs/ci-cd.es.md](docs/ci-cd.es.md) |
 | Appointment quarantine (Stage 2) | [docs/olap-quarantine.md](docs/olap-quarantine.md) | [docs/olap-quarantine.es.md](docs/olap-quarantine.es.md) |
+| Partition publication (Stage 2) | [docs/olap-publication.md](docs/olap-publication.md) | [docs/olap-publication.es.md](docs/olap-publication.es.md) |
 | Kubernetes deployment | [deploy/README.md](deploy/README.md) | [deploy/README.es.md](deploy/README.es.md) |
 | Data layer `@medicitas/db` | [packages/db/README.md](packages/db/README.md) | [packages/db/README.es.md](packages/db/README.es.md) |
 

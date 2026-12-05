@@ -156,7 +156,5 @@ npm run test:all -- --no-e2e
 
 ## Límites de esta etapa
 
-- La transformación todavía lee todos los lotes completos y no solo los pendientes; la
-  reconstrucción por particiones corresponde a la tarjeta de publicación.
 - `olap-reader.sql` otorga permisos por tabla, incluidos `patient` y `app_user`, y trae la
   contraseña en el SQL: lo corrige la tarjeta "Endurecer cuenta ETL".
