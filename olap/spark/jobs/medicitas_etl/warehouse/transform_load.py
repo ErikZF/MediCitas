@@ -9,9 +9,9 @@ from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 from pyspark.sql.types import TimestampType
 
+from medicitas_etl.warehouse.quarantine import classify_relations, classify_values, quarantine_rows
 from medicitas_etl.warehouse.scd2 import merge_professional_scd2, validate_scd2_intervals
 
-ALLOWED_STATUSES = ("booked", "attended", "no_show", "cancelled", "rescheduled")
 DEFAULT_VALID_FROM = "1970-01-01 00:00:00"
 FORBIDDEN_PII_COLUMNS = frozenset({
     "patient_id",
@@ -123,14 +123,7 @@ def build_warehouse_frames(
     ):
         assert_no_pii(df, label)
 
-    appointments = deduplicate_appointments(appointments_raw).where(
-        F.col("status").isin(*ALLOWED_STATUSES)
-        & (F.col("version") >= 1)
-        & (F.col("duration_minutes") > 0)
-        & (F.col("duration_minutes") <= 1440)
-        & ((F.col("ends_at").cast("long") - F.col("starts_at").cast("long")) == (F.col("duration_minutes") * 60))
-        & (F.col("created_at") <= F.col("starts_at"))
-    )
+    appointments, rejected_values = classify_values(deduplicate_appointments(appointments_raw))
 
     # CA2: Link each original rescheduled appointment to its replacement (rescheduled_to_id)
     reschedule_links = (
@@ -215,6 +208,13 @@ def build_warehouse_frames(
         )
     )
 
+    unlinked = appointments.join(
+        linked.select("clinic_id", "appointment_id"), ["clinic_id", "appointment_id"], "left_anti"
+    )
+    quarantine = quarantine_rows(rejected_values, appointments_raw.columns, batch_id).unionByName(
+        quarantine_rows(classify_relations(unlinked, dim_clinic, dim_service), appointments_raw.columns, batch_id)
+    )
+
     linked = linked.withColumn(
         "created_date", F.to_date(F.from_utc_timestamp(F.col("created_at"), F.col("time_zone")))
     ).withColumn(
@@ -255,6 +255,7 @@ def build_warehouse_frames(
         "dim_professional": dim_professional,
         "dim_date": dim_date,
         "fact_appointment": fact_appointment,
+        "quarantine_appointment": quarantine,
     }
 
 
@@ -322,6 +323,13 @@ def transform_and_load(
     fact_cols = spark.table("wh.fact_appointment").columns
     facts_cached.select(*fact_cols).write.mode("overwrite").insertInto("wh.fact_appointment")
 
+    quarantine = frames["quarantine_appointment"].cache()
+    rows_quarantined = quarantine.count()
+    quarantine.select(*spark.table("wh.quarantine_appointment").columns).write.mode("overwrite").insertInto(
+        "wh.quarantine_appointment"
+    )
+    quarantine.unpersist()
+
     status_rows = (
         facts_cached.groupBy("status")
         .count()
@@ -336,5 +344,6 @@ def transform_and_load(
         "dimensions_batch": dims_dir.name,
         "appointment_batches_read": len(appt_batches),
         "rows_loaded": rows_loaded,
+        "rows_quarantined": rows_quarantined,
         "status_counts": status_counts,
     }

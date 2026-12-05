@@ -103,6 +103,15 @@ def compare_control_dataset(spark: SparkSession, data_dir: Path) -> dict[str, An
     for rej in expected_rejected:
         if rej["appointment_id"] in actual_facts:
             diffs.append(f"Error row {rej['appointment_id']} ({rej['reason']}) leaked into fact_appointment")
+    expected_pairs = {(rej["appointment_id"], rej["reason"]) for rej in expected_rejected}
+    quarantined = {
+        (row["appointment_id"], row["reason"])
+        for row in frames["quarantine_appointment"].select("appointment_id", "reason").collect()
+    }
+    if quarantined != expected_pairs:
+        diffs.append(
+            f"Quarantine mismatch: missing={sorted(expected_pairs - quarantined)} extra={sorted(quarantined - expected_pairs)}"
+        )
 
     # 3. Compare Spark SQL KPIs against expected_kpis.csv
     frames["fact_appointment"].createOrReplaceTempView("ctrl_fact_appointment")

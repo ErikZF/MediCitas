@@ -31,6 +31,11 @@ CREATE TABLE IF NOT EXISTS wh.fact_appointment (
   batch_id STRING, loaded_at TIMESTAMP, scheduled_month STRING
 ) USING PARQUET PARTITIONED BY (scheduled_month);
 
+CREATE TABLE IF NOT EXISTS wh.quarantine_appointment (
+  batch_id STRING, clinic_id STRING, appointment_id STRING, source_version BIGINT,
+  change_seq BIGINT, reason STRING, record STRING, rejected_at TIMESTAMP
+) USING PARQUET;
+
 CREATE VIEW IF NOT EXISTS wh.v_appointment_detail AS
 SELECT f.*, c.name AS clinic_name, p.professional_id, p.full_name AS professional_name,
        p.specialty_ids AS professional_specialty_ids,
