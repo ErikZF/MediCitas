@@ -19,6 +19,7 @@ services:
       POSTGRES_USER: ${DB_CLINICS_USER}
       POSTGRES_PASSWORD: ${DB_CLINICS_PASSWORD}
       POSTGRES_DB: ${DB_CLINICS_NAME}
+      OLAP_READER_PASSWORD: ${OLAP_READER_PASSWORD:-}
     volumes:
       - pgdata_clinics:/var/lib/postgresql
       - ./database/clinics:/docker-entrypoint-initdb.d:ro
@@ -40,6 +41,7 @@ services:
       POSTGRES_USER: ${DB_USERS_USER}
       POSTGRES_PASSWORD: ${DB_USERS_PASSWORD}
       POSTGRES_DB: ${DB_USERS_NAME}
+      OLAP_READER_PASSWORD: ${OLAP_READER_PASSWORD:-}
     volumes:
       - pgdata_users:/var/lib/postgresql
       - ./database/users:/docker-entrypoint-initdb.d:ro
@@ -61,6 +63,7 @@ services:
       POSTGRES_USER: ${DB_APPOINTMENTS_USER}
       POSTGRES_PASSWORD: ${DB_APPOINTMENTS_PASSWORD}
       POSTGRES_DB: ${DB_APPOINTMENTS_NAME}
+      OLAP_READER_PASSWORD: ${OLAP_READER_PASSWORD:-}
     volumes:
       - pgdata_appointments:/var/lib/postgresql
       - ./database/appointments:/docker-entrypoint-initdb.d:ro

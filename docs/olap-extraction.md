@@ -128,6 +128,13 @@ boundary with the first incremental one.
 docker compose exec -T db_appointments sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < database/updates/appointments/upgrade-olap-versioning.sql
 
+# Existing databases: re-apply the ETL account (same OLAP_READER_PASSWORD as olap/.env)
+docker compose up -d db_appointments db_clinics db_users
+for db in appointments clinics users; do
+  docker compose exec -T db_$db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /docker-entrypoint-initdb.d/olap-reader.sql -f /docker-entrypoint-initdb.d/password-olap-reader.sql'
+done
+
 # Extract from the checkpoint (the first time, the historical load)
 docker compose exec airflow python /opt/airflow/spark_jobs/extract_appointments.py
 
@@ -153,8 +160,29 @@ npm run test:all -- --no-e2e
 | `olap/spark/tests`: window, contract, no patient data, UTC, empty window | E2-1, E2-10 |
 | `test_extract_appointments.py`: publication with `_SUCCESS`, failed write or `rename` leaves no batch and no progress, retry without loss, published but unregistered batch, complete batch never overwritten | E2-3, CA3, CA4 |
 | `test_batch_registry.py` and `test_etl_run_metrics.py`: checkpoint from `raw_batch`, separate extraction and application, window of the run | E2-2, E2-3 |
+| `users-service/tests/integration/olap-reader.test.ts`: role attributes, granted columns, denied PII columns and tables, no writes, idempotent script | E2-10 |
 
-## Limits of this step
+## ETL account `olap_reader` (E2-10)
 
-- `olap-reader.sql` grants whole tables, `patient` and `app_user` included, and keeps the
-  password in the SQL: the "harden the ETL account" card fixes it.
+The extraction uses one login, `olap_reader`, created in each OLTP database by
+`database/<db>/olap-reader.sql`, which runs after `init.sql`.
+
+| Database | Can read | Cannot read |
+| --- | --- | --- |
+| `appointments_db` | The 14 contract columns of `appointment` and `etl_freeze_cut()` | `patient_id`, `cancel_reason`, the `*_by` user ids, `clinical_note`, `outbox`, `idempotency_keys`, schedules |
+| `clinics_db` | The extracted columns of `clinic`, `specialty` and `service` | Nothing else exists there; it has no writes |
+| `users_db` | `professional` without `app_user_id`, `professional_specialty`, `professional_history` | `patient`, `app_user`, `role`, `outbox` |
+
+- **Grants per column.** `SELECT *` fails, and a new column in the OLTP is not visible until
+  someone grants it. The extraction already lists its columns, so it does not change.
+- **The script is the desired state.** It starts with `REVOKE ALL` on every table and then
+  grants the list above. Running it again on an old volume removes the earlier whole-table
+  grants, `patient` included.
+- **Read only twice.** Without `INSERT`, `UPDATE`, `DELETE` or `CREATE`, and with
+  `default_transaction_read_only = on` for the role. The `SHARE` lock of the cut is allowed in a
+  read-only transaction.
+- **No elevated attributes.** `NOSUPERUSER`, `NOBYPASSRLS`, `NOINHERIT` and `CONNECTION LIMIT 10`.
+  RLS stays on: each granted table has a `SELECT` policy for this role only.
+- **No password in git.** `password-olap-reader.sql` reads `OLAP_READER_PASSWORD` from the
+  container environment, which `docker-compose.yml` passes. If it is empty, the password does not
+  change. On a new volume the role then cannot log in.
