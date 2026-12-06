@@ -37,6 +37,14 @@ identifican evidencia disponible para comprobaciones fuera de la suite.
 
 ## Verificación en la pila (2026-12-05)
 
+También se comprobó el arranque de metadatos con volúmenes vacíos y separados.
+El healthcheck TCP de [Compose OLAP](../../olap/docker-compose.yml) mantuvo
+`olap-meta-init` esperando al servidor PostgreSQL definitivo: tanto el arranque
+normal como uno con 15 segundos adicionales de inicialización SQL terminaron
+con código 0. En `06b87bf` (`origin/main`), ambos terminaron con código 2
+(conexión rechazada). Esto verifica la disponibilidad de metadatos; CA1 todavía
+requiere la evidencia restante de instalación limpia indicada abajo.
+
 Ejecutada en la máquina del equipo con `docker compose --profile olap up --build -d`, sobre el seed de
 la Etapa 1 (1035 citas, 3 clínicas).
 
