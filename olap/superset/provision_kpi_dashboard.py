@@ -110,7 +110,7 @@ def native_filters(dataset_id: int, load_chart_id: int) -> list[dict]:
     filters = []
     for key, name, column in (
         ("period", "Período de las citas", None),
-        ("clinic", "Clínica", "clinic_id"),
+        ("clinic", "Clínica", "clinic_name"),
         ("professional", "Profesional", "professional_name"),
         ("service", "Servicio", "service_name"),
     ):

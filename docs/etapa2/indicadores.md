@@ -36,7 +36,7 @@ before the first successful run.
    **Lead time** shows the average hours between booking and the appointment.
 
 To verify the [control dataset](../../olap/control-dataset/data/expected/expected_kpis.csv),
-choose `c-cr` and **November 1 to December 1, 2026**, with an exclusive end
+choose **Control Costa Rica** (`c-cr`) and **November 1 to December 1, 2026**, with an exclusive end
 date. The initial load shows **7 appointments**, a **33.3%** no-show rate, a
 **16.7%** cancellation rate, and **91.5 h** of average lead time. If the second
 demo load has run, cancellation rises to **33.3%** and the last load card

@@ -38,7 +38,7 @@ fallidas quedan fuera y, si todavía no hubo una ejecución exitosa, la hora es
    cuántas horas transcurrieron, en promedio, entre la reserva y la cita.
 
 Para comprobar el [conjunto de control](../../olap/control-dataset/data/expected/expected_kpis.csv),
-elige `c-cr` y el intervalo del **1 de noviembre de 2026** al **1 de diciembre de
+elige **Control Costa Rica** (`c-cr`) y el intervalo del **1 de noviembre de 2026** al **1 de diciembre de
 2026**, con fin exclusivo. Con la carga inicial verás **7 citas**, **33,3 %** de
 ausentismo, **16,7 %** de cancelación y **91,5 h** de anticipación. Si se aplicó
 la segunda carga de la demo, la cancelación sube a **33,3 %** y la tarjeta de
