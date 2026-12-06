@@ -145,6 +145,7 @@ Superset shows the indicators through Spark Thrift Server, with one RLS rule per
 ```bash
 docker compose --profile olap up --build -d
 docker compose --profile olap ps -a        # warehouse-init and superset-init exit with code 0
+docker compose exec airflow airflow dags unpause medicitas_olap_pipeline
 docker compose exec airflow airflow dags test medicitas_olap_pipeline
 ```
 
@@ -152,6 +153,10 @@ The first command also creates the warehouse schema, the Superset connection, th
 clinic roles, the RLS rules and the clinic accounts listed in `SUPERSET_CLINIC_ACCOUNTS`. Airflow is
 on <http://localhost:8081> and Superset on <http://localhost:8088>. Spark Thrift Server listens on
 10000 and the Spark UI on 4040.
+
+Airflow creates the DAG paused. `dags unpause` turns on the scheduled load every 15 minutes (runs
+named `scheduled__...`); `dags test` starts one manual run right away. Check the state with
+`docker compose exec airflow airflow dags list`.
 
 Local sign-in:
 

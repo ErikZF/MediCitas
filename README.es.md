@@ -147,6 +147,7 @@ la [arquitectura](docs/etapa2/olap-architecture.es.md).
 ```bash
 docker compose --profile olap up --build -d
 docker compose --profile olap ps -a        # warehouse-init y superset-init terminan con código 0
+docker compose exec airflow airflow dags unpause medicitas_olap_pipeline
 docker compose exec airflow airflow dags test medicitas_olap_pipeline
 ```
 
@@ -154,6 +155,10 @@ El primer comando también crea el esquema del warehouse, la conexión de Supers
 roles por clínica, las reglas RLS y las cuentas de clínica de `SUPERSET_CLINIC_ACCOUNTS`. Airflow está
 en <http://localhost:8081> y Superset en <http://localhost:8088>. Spark Thrift Server escucha en 10000
 y la interfaz de Spark en 4040.
+
+Airflow crea el DAG pausado. `dags unpause` activa la carga programada cada 15 minutos (corridas
+`scheduled__...`); `dags test` lanza una corrida manual inmediata. El estado se revisa con
+`docker compose exec airflow airflow dags list`.
 
 Acceso local:
 
