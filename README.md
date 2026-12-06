@@ -115,7 +115,7 @@ service URLs stay unchanged. The override keeps `private_net` for service-to-ser
 traffic and adds `public_net` because `private_net` is internal; port mappings alone
 are insufficient for host access. `/health` is a liveness response, not a database,
 identity or cache readiness test. Authenticated domain calls need fresh Keycloak
-tokens with matching clinic/role claims; see the [API contract](docs/api.md).
+tokens with matching clinic/role claims; see the [API contract](docs/etapa1/api.md).
 Stop the stack with `docker compose stop` (with the same `-f` options if used).
 
 `npm test` can skip integrations when PostgreSQL, Redis or Keycloak configuration
@@ -133,14 +133,14 @@ runs the Compose end-to-end walkthrough. Prepare `.env` as above and install npm
 dependencies first. Stage 2 rebuilds and changes the demo stack; it preserves
 existing database volumes. The temporary-realm Keycloak tests still need separate
 configuration and can skip. Default stage-1 cleanup removes its test containers
-and volumes. Options, recorded results and limits: [test report](docs/test-report.md).
+and volumes. Options, recorded results and limits: [test report](docs/etapa1/test-report.md).
 
 ## Stage 2 · OLAP
 
 An analytical layer next to the services: Airflow extracts committed changes from the three OLTP
 databases in batches, PySpark builds a star schema in Parquet, Hive Metastore keeps the catalog and
 Superset shows the indicators through Spark Thrift Server, with one RLS rule per clinic. See the
-[architecture](docs/olap-architecture.md).
+[architecture](docs/etapa2/olap-architecture.md).
 
 ```bash
 docker compose --profile olap up --build -d
@@ -187,40 +187,40 @@ Status and evidence: [progress](docs/etapa2/progress.md) and the [requirement–
 
 | Topic | English | Español |
 | --- | --- | --- |
-| Stage 1 architecture (OLTP) | [docs/oltp-architecture.md](docs/oltp-architecture.md) | [docs/oltp-architecture.es.md](docs/oltp-architecture.es.md) |
-| API contract | [docs/api.md](docs/api.md) | [docs/api.es.md](docs/api.es.md) |
+| Stage 1 architecture (OLTP) | [docs/etapa1/oltp-architecture.md](docs/etapa1/oltp-architecture.md) | [docs/etapa1/oltp-architecture.es.md](docs/etapa1/oltp-architecture.es.md) |
+| API contract | [docs/etapa1/api.md](docs/etapa1/api.md) | [docs/etapa1/api.es.md](docs/etapa1/api.es.md) |
 | Postman demo | [postman/README.md](postman/README.md) | [postman/README.es.md](postman/README.es.md) |
-| Databases and RLS | [docs/database.md](docs/database.md) | [docs/database.es.md](docs/database.es.md) |
-| Data dictionary | [docs/data-dictionary.md](docs/data-dictionary.md) | [docs/data-dictionary.es.md](docs/data-dictionary.es.md) |
-| Normalization to 3NF | [docs/normalization.md](docs/normalization.md) | [docs/normalization.es.md](docs/normalization.es.md) |
-| Multi-tenancy architecture | [docs/multitenancy.md](docs/multitenancy.md) | [docs/multitenancy.es.md](docs/multitenancy.es.md) |
-| Multi-tenancy comparison | [docs/database-comparison.md](docs/database-comparison.md) | [docs/database-comparison.es.md](docs/database-comparison.es.md) |
-| RLS against the discriminator column, measured | [docs/rls-comparison.md](docs/rls-comparison.md) | [docs/rls-comparison.es.md](docs/rls-comparison.es.md) |
-| Identity with Keycloak | [docs/keycloak.md](docs/keycloak.md) | [docs/keycloak.es.md](docs/keycloak.es.md) |
-| Demo seed data | [docs/seed-data.md](docs/seed-data.md) | [docs/seed-data.es.md](docs/seed-data.es.md) |
-| Concurrency: the last slot | [docs/concurrency.md](docs/concurrency.md) | [docs/concurrency.es.md](docs/concurrency.es.md) |
-| Availability cache | [docs/cache.md](docs/cache.md) | [docs/cache.es.md](docs/cache.es.md) |
-| Indexes and their plans | [docs/indexes.md](docs/indexes.md) | [docs/indexes.es.md](docs/indexes.es.md) |
-| Test report | [docs/test-report.md](docs/test-report.md) | [docs/test-report.es.md](docs/test-report.es.md) |
+| Databases and RLS | [docs/etapa1/database.md](docs/etapa1/database.md) | [docs/etapa1/database.es.md](docs/etapa1/database.es.md) |
+| Data dictionary | [docs/etapa1/data-dictionary.md](docs/etapa1/data-dictionary.md) | [docs/etapa1/data-dictionary.es.md](docs/etapa1/data-dictionary.es.md) |
+| Normalization to 3NF | [docs/etapa1/normalization.md](docs/etapa1/normalization.md) | [docs/etapa1/normalization.es.md](docs/etapa1/normalization.es.md) |
+| Multi-tenancy architecture | [docs/etapa1/multitenancy.md](docs/etapa1/multitenancy.md) | [docs/etapa1/multitenancy.es.md](docs/etapa1/multitenancy.es.md) |
+| Multi-tenancy comparison | [docs/etapa1/database-comparison.md](docs/etapa1/database-comparison.md) | [docs/etapa1/database-comparison.es.md](docs/etapa1/database-comparison.es.md) |
+| RLS against the discriminator column, measured | [docs/etapa1/rls-comparison.md](docs/etapa1/rls-comparison.md) | [docs/etapa1/rls-comparison.es.md](docs/etapa1/rls-comparison.es.md) |
+| Identity with Keycloak | [docs/etapa1/keycloak.md](docs/etapa1/keycloak.md) | [docs/etapa1/keycloak.es.md](docs/etapa1/keycloak.es.md) |
+| Demo seed data | [docs/etapa1/seed-data.md](docs/etapa1/seed-data.md) | [docs/etapa1/seed-data.es.md](docs/etapa1/seed-data.es.md) |
+| Concurrency: the last slot | [docs/etapa1/concurrency.md](docs/etapa1/concurrency.md) | [docs/etapa1/concurrency.es.md](docs/etapa1/concurrency.es.md) |
+| Availability cache | [docs/etapa1/cache.md](docs/etapa1/cache.md) | [docs/etapa1/cache.es.md](docs/etapa1/cache.es.md) |
+| Indexes and their plans | [docs/etapa1/indexes.md](docs/etapa1/indexes.md) | [docs/etapa1/indexes.es.md](docs/etapa1/indexes.es.md) |
+| Test report | [docs/etapa1/test-report.md](docs/etapa1/test-report.md) | [docs/etapa1/test-report.es.md](docs/etapa1/test-report.es.md) |
 | CI/CD | [docs/ci-cd.md](docs/ci-cd.md) | [docs/ci-cd.es.md](docs/ci-cd.es.md) |
-| Stage 2 architecture | [docs/olap-architecture.md](docs/olap-architecture.md) | [docs/olap-architecture.es.md](docs/olap-architecture.es.md) |
-| Batch extraction and ETL account (Stage 2) | [docs/olap-extraction.md](docs/olap-extraction.md) | [docs/olap-extraction.es.md](docs/olap-extraction.es.md) |
-| Airflow DAGs and run metrics (Stage 2) | [docs/olap-airflow-retries-metrics.md](docs/olap-airflow-retries-metrics.md) | [docs/olap-airflow-retries-metrics.es.md](docs/olap-airflow-retries-metrics.es.md) |
-| Appointment warehouse (Stage 2) | [docs/warehouse.md](docs/warehouse.md) | [docs/warehouse.es.md](docs/warehouse.es.md) |
-| Professional history, SCD2 (Stage 2) | [docs/olap-professional-scd2.md](docs/olap-professional-scd2.md) | [docs/olap-professional-scd2.es.md](docs/olap-professional-scd2.es.md) |
-| Rescheduled appointments (Stage 2) | [docs/olap-rescheduled-appointments.md](docs/olap-rescheduled-appointments.md) | [docs/olap-rescheduled-appointments.es.md](docs/olap-rescheduled-appointments.es.md) |
+| Stage 2 architecture | [docs/etapa2/olap-architecture.md](docs/etapa2/olap-architecture.md) | [docs/etapa2/olap-architecture.es.md](docs/etapa2/olap-architecture.es.md) |
+| Batch extraction and ETL account (Stage 2) | [docs/etapa2/olap-extraction.md](docs/etapa2/olap-extraction.md) | [docs/etapa2/olap-extraction.es.md](docs/etapa2/olap-extraction.es.md) |
+| Airflow DAGs and run metrics (Stage 2) | [docs/etapa2/olap-airflow-retries-metrics.md](docs/etapa2/olap-airflow-retries-metrics.md) | [docs/etapa2/olap-airflow-retries-metrics.es.md](docs/etapa2/olap-airflow-retries-metrics.es.md) |
+| Appointment warehouse (Stage 2) | [docs/etapa2/warehouse.md](docs/etapa2/warehouse.md) | [docs/etapa2/warehouse.es.md](docs/etapa2/warehouse.es.md) |
+| Professional history, SCD2 (Stage 2) | [docs/etapa2/olap-professional-scd2.md](docs/etapa2/olap-professional-scd2.md) | [docs/etapa2/olap-professional-scd2.es.md](docs/etapa2/olap-professional-scd2.es.md) |
+| Rescheduled appointments (Stage 2) | [docs/etapa2/olap-rescheduled-appointments.md](docs/etapa2/olap-rescheduled-appointments.md) | [docs/etapa2/olap-rescheduled-appointments.es.md](docs/etapa2/olap-rescheduled-appointments.es.md) |
 | Indicators and dashboard (Stage 2) | [docs/etapa2/indicadores.md](docs/etapa2/indicadores.md) | [docs/etapa2/indicadores.es.md](docs/etapa2/indicadores.es.md) |
-| Control dataset (Stage 2) | [docs/olap-control-dataset.md](docs/olap-control-dataset.md) | [docs/olap-control-dataset.es.md](docs/olap-control-dataset.es.md) |
-| First DAG and chart (Stage 2) | [docs/olap-first-dag-superset.md](docs/olap-first-dag-superset.md) | [docs/olap-first-dag-superset.es.md](docs/olap-first-dag-superset.es.md) |
-| Appointment quarantine (Stage 2) | [docs/olap-quarantine.md](docs/olap-quarantine.md) | [docs/olap-quarantine.es.md](docs/olap-quarantine.es.md) |
-| Partition publication (Stage 2) | [docs/olap-publication.md](docs/olap-publication.md) | [docs/olap-publication.es.md](docs/olap-publication.es.md) |
-| Measured optimization (Stage 2) | [docs/olap-performance.md](docs/olap-performance.md) | [docs/olap-performance.es.md](docs/olap-performance.es.md) |
-| Superset clinic accounts and RLS (Stage 2) | [docs/olap-superset-security.md](docs/olap-superset-security.md) | [docs/olap-superset-security.es.md](docs/olap-superset-security.es.md) |
+| Control dataset (Stage 2) | [docs/etapa2/olap-control-dataset.md](docs/etapa2/olap-control-dataset.md) | [docs/etapa2/olap-control-dataset.es.md](docs/etapa2/olap-control-dataset.es.md) |
+| First DAG and chart (Stage 2) | [docs/etapa2/olap-first-dag-superset.md](docs/etapa2/olap-first-dag-superset.md) | [docs/etapa2/olap-first-dag-superset.es.md](docs/etapa2/olap-first-dag-superset.es.md) |
+| Appointment quarantine (Stage 2) | [docs/etapa2/olap-quarantine.md](docs/etapa2/olap-quarantine.md) | [docs/etapa2/olap-quarantine.es.md](docs/etapa2/olap-quarantine.es.md) |
+| Partition publication (Stage 2) | [docs/etapa2/olap-publication.md](docs/etapa2/olap-publication.md) | [docs/etapa2/olap-publication.es.md](docs/etapa2/olap-publication.es.md) |
+| Measured optimization (Stage 2) | [docs/etapa2/olap-performance.md](docs/etapa2/olap-performance.md) | [docs/etapa2/olap-performance.es.md](docs/etapa2/olap-performance.es.md) |
+| Superset clinic accounts and RLS (Stage 2) | [docs/etapa2/olap-superset-security.md](docs/etapa2/olap-superset-security.md) | [docs/etapa2/olap-superset-security.es.md](docs/etapa2/olap-superset-security.es.md) |
 | Kubernetes deployment | [deploy/README.md](deploy/README.md) | [deploy/README.es.md](deploy/README.es.md) |
 | Data layer `@medicitas/db` | [packages/db/README.md](packages/db/README.md) | [packages/db/README.es.md](packages/db/README.es.md) |
 
 Maintained guides have English and Spanish versions linked at the top. Update
-both together. The historical [index-plan capture](docs/indexes-plans.md) is kept
+both together. The historical [index-plan capture](docs/etapa1/indexes-plans.md) is kept
 in its original language. The deployment guide covers an optional local setup;
 Compose remains the Stage 1 startup path.
 

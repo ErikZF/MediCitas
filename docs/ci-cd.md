@@ -62,7 +62,7 @@ flowchart TD
    - Runs `npm ci`.
    - Builds the shared packages (`npm run build:packages`).
    - Type-checks the workspaces after compiling shared packages (`npm run typecheck`).
-   - Checks that the demo seed files were regenerated after the last change to their data (`npm run seed:check`, see [seed-data.md](seed-data.md)).
+   - Checks that the demo seed files were regenerated after the last change to their data (`npm run seed:check`, see [seed-data.md](etapa1/seed-data.md)).
 
 2. **`unit-tests`**:
    - Runs `npm test` across workspaces, including unit and local HTTP tests.
@@ -75,7 +75,7 @@ flowchart TD
    - Also starts **Redis 7** (`redis:7-alpine`) and injects `TEST_REDIS_URL: redis://localhost:6379` for the availability cache tests (E8, I8). Without that variable those tests are skipped.
    - Runs `npm run test:all -- --external --no-e2e`: the same command as locally, with these service containers instead of `docker-compose.test.yml`. It builds everything and runs the suites of all eight workspaces (unit, integration and race), not only appointments.
    - Each suite creates throwaway databases on the fly and applies the real `init.sql` of its database, with its extensions (`btree_gist`), exclusion constraints, triggers, roles and RLS policies, and drops them at the end.
-   - What each test covers: [test-report.md](test-report.md).
+   - What each test covers: [test-report.md](etapa1/test-report.md).
 
 4. **`e2e-compose` (end-to-end against Docker Compose)**:
    - Does what the evaluator does on a fresh clone: `cp .env.example .env`, then `npm run test:e2e`.
@@ -112,7 +112,7 @@ npm test
 `npm test` is the workspace runner. Missing infrastructure can produce a successful
 exit with skipped tests; inspect the summary. `npm run test:all` now starts its
 own PostgreSQL/Redis test stack, builds/runs every workspace and then the Compose
-E2E walkthrough. See [runner options and effects](test-report.md). It does not
+E2E walkthrough. See [runner options and effects](etapa1/test-report.md). It does not
 prepare the opt-in `j2` realm; a zero exit can still include those skipped tests.
 
 | Configuration | Enables | Requirements |
@@ -157,4 +157,4 @@ but existing Compose volumes are not a fresh test environment. Do not reset shar
 
 ## 4. Coverage
 
-Per-requirement and invariant coverage is in [test-report.md](test-report.md).
+Per-requirement and invariant coverage is in [test-report.md](etapa1/test-report.md).

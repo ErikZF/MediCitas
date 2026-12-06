@@ -15,7 +15,7 @@ mutation, not a read-only check.
 The original diagram is retained. Its domain-service ports 3001-3004 and JWKS
 arrow to the gateway are outdated: all domain services use internal port 3000,
 and each domain service verifies tokens. Gateway prefixes have more specific
-exceptions for schedules, assignments and patient history; see the [API](../docs/api.md).
+exceptions for schedules, assignments and patient history; see the [API](../docs/etapa1/api.md).
 
 ```mermaid
 flowchart LR

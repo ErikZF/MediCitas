@@ -45,4 +45,4 @@ la segunda carga de la demo, la cancelación sube a **33,3 %** y la tarjeta de
 última carga muestra una hora posterior en UTC. Usa **⋯ → View as table** para
 leer las cifras exactas.
 
-Las cuentas de clínica solo ven su clínica: ver [cuentas y RLS en Superset](../olap-superset-security.es.md).
+Las cuentas de clínica solo ven su clínica: ver [cuentas y RLS en Superset](olap-superset-security.es.md).

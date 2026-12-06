@@ -45,7 +45,7 @@ SET LOCAL ROLE "db_receptionist";                 -- el rol del actor, solo cuan
 COMMIT;
 ```
 
-`app_set_session_context` lo define cada `database/*/init.sql` junto a sus políticas RLS. Llena `app.current_clinic_id`, `app.current_user_id`, `app.current_role` y `app.current_professional_id`, que leen las funciones auxiliares `app_current_clinic_id()`, `app_current_role()`, etc. Así, los nombres de las variables viven en un solo lugar, el esquema; ver [docs/database.es.md](../../docs/database.es.md).
+`app_set_session_context` lo define cada `database/*/init.sql` junto a sus políticas RLS. Llena `app.current_clinic_id`, `app.current_user_id`, `app.current_role` y `app.current_professional_id`, que leen las funciones auxiliares `app_current_clinic_id()`, `app_current_role()`, etc. Así, los nombres de las variables viven en un solo lugar, el esquema; ver [docs/etapa1/database.es.md](../../docs/etapa1/database.es.md).
 
 **Nivel de aislamiento: READ COMMITTED.** Alcanza porque la garantía contra la doble reserva viene de la restricción de exclusión, no de lo que cada transacción ve al leer. Un caso de uso puede pedir otro nivel con `isolationLevel`.
 

@@ -46,7 +46,7 @@ public and enables direct grants; it needs no client secret. Copy only the retur
 
 The example UUIDs come from Clinic 1 SQL seeds. `clinicId` documents their scope;
 requests derive the clinic from the token, not from that variable. Tokens need the
-configured issuer/audience and domain claims (see [API](../docs/api.md)). Reissue
+configured issuer/audience and domain claims (see [API](../docs/etapa1/api.md)). Reissue
 expired tokens and tokens affected by role/profile changes. Never use the Keycloak
 administration-console token for domain calls.
 
@@ -72,7 +72,7 @@ Use `Z` or negative offsets for range variables in query strings; encode a posit
 `+` as `%2B`. RF8 accepts at most 31 calendar dates, including both bounds.
 
 The [REST Client walkthrough](../requests/demo.http) is an alternative client,
-not a prerequisite. Expected responses are documented in the [contract](../docs/api.md).
+not a prerequisite. Expected responses are documented in the [contract](../docs/etapa1/api.md).
 
 ## Appointment and audit walkthrough
 
