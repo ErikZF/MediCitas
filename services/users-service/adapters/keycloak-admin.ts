@@ -26,14 +26,15 @@ export function keycloakAdmin(env = process.env): IdentityAdmin & {
       const base = new URL(env.KEYCLOAK_INTERNAL_URL ?? '');
       if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.hash || base.search) throw unavailable();
       const root = base.href.replace(/\/$/, '');
-      const options = { redirect: 'error' as const, signal: AbortSignal.timeout(5000) };
+      const requestOptions = () => ({ redirect: 'error' as const, signal: AbortSignal.timeout(5000) });
       const token = await fetch(root + '/realms/' + encodeURIComponent(realm) + '/protocol/openid-connect/token', {
-        ...options, method: 'POST', body: new URLSearchParams({ grant_type: 'client_credentials', client_id: 'medicitas-user-admin', client_secret: secret }),
+        ...requestOptions(), method: 'POST', body: new URLSearchParams({ grant_type: 'client_credentials', client_id: 'medicitas-user-admin', client_secret: secret }),
       });
       if (token.status !== 200) throw unavailable();
       const { access_token } = z.object({ access_token: z.string().min(1) }).parse(await token.json());
+      // Give the admin operation its own deadline after obtaining the token.
       const response = await fetch(root + '/admin/realms/' + encodeURIComponent(realm) + path, {
-        ...options, method, headers: { authorization: 'Bearer ' + access_token, 'content-type': 'application/json' },
+        ...requestOptions(), method, headers: { authorization: 'Bearer ' + access_token, 'content-type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (path === '/users' && response.status === 409) throw Object.assign(new Error('Username already exists'), { status: 409, code: 'username_taken' });
