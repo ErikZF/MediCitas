@@ -62,7 +62,7 @@ El archivo [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) se ejecuta 
    - Ejecuta `npm ci`.
    - Compila los paquetes compartidos (`npm run build:packages`).
    - Verifica tipos de los workspaces después de compilar los paquetes compartidos (`npm run typecheck`).
-   - Comprueba que los archivos de la semilla de demo se regeneraron después del último cambio a sus datos (`npm run seed:check`, ver [seed-data.es.md](seed-data.es.md)).
+   - Comprueba que los archivos de la semilla de demo se regeneraron después del último cambio a sus datos (`npm run seed:check`, ver [seed-data.es.md](etapa1/seed-data.es.md)).
 
 2. **`unit-tests` (Pruebas unitarias)**:
    - Ejecuta `npm test` en los workspaces, con unitarias y pruebas HTTP locales.
@@ -75,7 +75,7 @@ El archivo [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) se ejecuta 
    - Levanta también **Redis 7** (`redis:7-alpine`) e inyecta `TEST_REDIS_URL: redis://localhost:6379` para las pruebas de la caché de disponibilidad (E8, I8). Sin esa variable, esas pruebas se saltan.
    - Corre `npm run test:all -- --external --no-e2e`: el mismo comando que en local, con estos contenedores de servicio en vez de `docker-compose.test.yml`. Compila todo y corre las suites de los ocho workspaces (unitarias, de integración y de carrera), no solo las de appointments.
    - Cada suite crea bases desechables al vuelo, les aplica el `init.sql` real de su base, con sus extensiones (`btree_gist`), restricciones de exclusión, triggers, roles y políticas RLS, y las borra al final.
-   - Qué cubre cada prueba: [test-report.es.md](test-report.es.md).
+   - Qué cubre cada prueba: [test-report.es.md](etapa1/test-report.es.md).
 
 4. **`e2e-compose` (punta a punta contra Docker Compose)**:
    - Hace lo que haría el evaluador con un clon nuevo: `cp .env.example .env` y luego `npm run test:e2e`.
@@ -112,7 +112,7 @@ npm test
 `npm test` ejecuta los workspaces. Si falta infraestructura, puede terminar bien
 con pruebas omitidas; revise el resumen. `npm run test:all` ahora levanta su pila
 PostgreSQL/Redis de pruebas, compila/ejecuta todos los workspaces y luego el E2E de
-Compose. Vea [opciones y efectos del runner](test-report.es.md). No prepara el
+Compose. Vea [opciones y efectos del runner](etapa1/test-report.es.md). No prepara el
 realm optativo `j2`; puede terminar con código cero y esas pruebas omitidas.
 
 | Configuración | Habilita | Requisitos |
@@ -158,4 +158,4 @@ No reinicie datos compartidos.
 
 ## 4. Cobertura
 
-La cobertura por requisito e invariante está en [test-report.es.md](test-report.es.md).
+La cobertura por requisito e invariante está en [test-report.es.md](etapa1/test-report.es.md).

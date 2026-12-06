@@ -42,4 +42,4 @@ date. The initial load shows **7 appointments**, a **33.3%** no-show rate, a
 demo load has run, cancellation rises to **33.3%** and the last load card
 shows a later time in UTC. Use **⋯ → View as table** to read the exact values.
 
-Clinic accounts only see their own clinic: see [Superset accounts and RLS](../olap-superset-security.md).
+Clinic accounts only see their own clinic: see [Superset accounts and RLS](olap-superset-security.md).

@@ -46,7 +46,7 @@ el `access_token` devuelto a la variable local correspondiente, **sin `Bearer `*
 
 Los UUID del ejemplo vienen de las semillas SQL de clínica 1. `clinicId` documenta
 su alcance; las peticiones derivan la clínica del token, no de esa variable. Los
-tokens requieren issuer/audience configurados y claims de dominio (vea [API](../docs/api.es.md)).
+tokens requieren issuer/audience configurados y claims de dominio (vea [API](../docs/etapa1/api.es.md)).
 Renueve tokens vencidos y los afectados por cambios de rol/perfil. No use el token
 de la consola de administración de Keycloak para llamadas de dominio.
 
@@ -72,7 +72,7 @@ la zona de la clínica y espacios libres de disponibilidad; use instantes ISO co
 positivo como `%2B`. RF8 admite hasta 31 fechas incluyendo ambos extremos.
 
 El [recorrido REST Client](../requests/demo.http) es una alternativa de cliente,
-no un prerrequisito. El [contrato](../docs/api.es.md) documenta las respuestas esperadas.
+no un prerrequisito. El [contrato](../docs/etapa1/api.es.md) documenta las respuestas esperadas.
 
 ## Recorrido de citas y auditoría
 

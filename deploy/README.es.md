@@ -15,7 +15,7 @@ una modificación, no una comprobación de lectura.
 Se conserva el diagrama original. Sus puertos de dominio 3001-3004 y la flecha
 JWKS hacia el gateway están desactualizados: todos los servicios de dominio usan
 3000 internamente y verifican sus tokens. Los prefijos del gateway tienen
-excepciones para horarios, asociaciones e historial; vea la [API](../docs/api.es.md).
+excepciones para horarios, asociaciones e historial; vea la [API](../docs/etapa1/api.es.md).
 
 ```mermaid
 flowchart LR
