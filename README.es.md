@@ -155,6 +155,14 @@ roles por clínica, las reglas RLS y las cuentas de clínica de `SUPERSET_CLINIC
 en <http://localhost:8081> y Superset en <http://localhost:8088>. Spark Thrift Server escucha en 10000
 y la interfaz de Spark en 4040.
 
+Acceso local:
+
+- **Superset:** el administrador es `SUPERSET_ADMIN_USERNAME` / `SUPERSET_ADMIN_PASSWORD`, y las cuentas de
+  clínica son los usuarios de `SUPERSET_CLINIC_ACCOUNTS` con `SUPERSET_CLINIC_PASSWORD`, todo desde `.env`.
+  Después de cambiar las cuentas de clínica, ejecuta `docker compose --profile olap run --rm superset-init`.
+- **Airflow:** usuario `admin`. Airflow `standalone` genera la contraseña al crear el contenedor:
+  `docker compose exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated`.
+
 | Componente | Versión |
 | --- | --- |
 | PostgreSQL (OLTP / metadatos OLAP) | 18 / 16 |
