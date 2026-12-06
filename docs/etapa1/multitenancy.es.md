@@ -14,16 +14,64 @@ autentican. Los manifiestos Kubernetes describen un despliegue opcional.
 ## 1. Flujo de aislamiento de extremo a extremo
 
 ```mermaid
-flowchart TD
-    Caller["Petición del cliente (Authorization: Bearer JWT)"] --> Gateway["edge-gateway (elimina x-test-context, reenvía Bearer)"]
-    Gateway --> Service["Microservicio dueño (clinics / users / appointments / audit)"]
-    Service --> Auth["Verificación JWT -> TenantContext (clinicId, userId, role, professionalId)"]
-    Auth --> Tx["withTenantTx() (packages/db/src/tenant-tx.ts)"]
-    Tx --> GUC["SELECT app_set_session_context(..., p_is_local := true)"]
-    GUC --> Role["SET LOCAL ROLE db_admin / db_receptionist / db_professional (según el rol del token, sin BYPASSRLS)"]
-    Role --> RLS["PostgreSQL 18 (ENABLE + FORCE ROW LEVEL SECURITY)"]
+flowchart LR
+    subgraph Edge["1. Token y borde"]
+        direction TB
+        Caller(["Petición del cliente<br/>(Bearer JWT)"])
+        Gateway(["edge-gateway<br/>(limpia cabeceras)"])
+        Caller ==> Gateway
+    end
 
-    Service --> Cache["Clave Redis: avail:v1:{clinic:professional}:g<gen>:v<ver>:<date>"]
+    subgraph Guard["2. Guardia del servicio"]
+        direction TB
+        Auth("Verificación JWT y<br/>claims de tenant")
+        Tx("Contexto de<br/>transacción")
+        Auth ==> Tx
+    end
+
+    subgraph Engine["3. Motor PostgreSQL"]
+        direction TB
+        GUC("Contexto de sesión<br/>local a la transacción")
+        Role("Rol de base con<br/>menor privilegio")
+        RLS[("Row-Level Security<br/>(aislamiento por clínica)")]
+        GUC ==> Role ==> RLS
+    end
+
+    subgraph Stores["4. Caché y bitácora"]
+        direction TB
+        Cache[("Redis<br/>Caché de disponibilidad")]
+        Relay("Relay de auditoría")
+        LogsDB[("logs_db")]
+        Relay --> LogsDB
+    end
+
+    Gateway ==> Auth
+    Tx ==> GUC
+    Auth -.->|"claves por clínica"| Cache
+    RLS -.->|"eventos de auditoría"| Relay
+
+    linkStyle default stroke:#3b82f6,stroke-width:2px
+
+    style Edge fill:none,stroke:#94a3b8,stroke-width:1.5px
+    style Guard fill:none,stroke:#8b5cf6,stroke-width:1.5px
+    style Engine fill:none,stroke:#16a34a,stroke-width:1.5px
+    style Stores fill:none,stroke:#ea580c,stroke-width:1.5px
+
+    classDef actor fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+    classDef gateway fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a
+    classDef auth fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#1e1b4b
+    classDef svc fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+    classDef db fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+    classDef cache fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+    classDef audit fill:#fae8ff,stroke:#a21caf,stroke-width:1.5px,color:#4a044e
+
+    class Caller actor
+    class Gateway gateway
+    class Auth auth
+    class Tx svc
+    class GUC,Role,RLS db
+    class Cache cache
+    class Relay,LogsDB audit
 ```
 
 ---

@@ -8,6 +8,107 @@ lo aplica al arrancar la pila, y cada corrida del DAG lo vuelve a aplicar antes 
 
 ## Modelo
 
+```mermaid
+%%{init: {'themeVariables': {'lineColor': '#3b82f6'}}}%%
+erDiagram
+    dim_clinic ||--o{ fact_appointment : "clinic_key"
+    dim_service ||--o{ fact_appointment : "service_key"
+    dim_professional ||--o{ fact_appointment : "professional_key (SCD2)"
+    dim_date ||--o{ fact_appointment : "scheduled / created"
+    fact_appointment |o..o| fact_appointment : "reprogramada"
+    etl_run ||..o{ fact_appointment : "batch_id"
+    etl_run ||..o{ quarantine_appointment : "batch_id"
+
+    fact_appointment {
+        string clinic_id
+        string appointment_id
+        string clinic_key FK
+        string professional_key FK
+        string service_key FK
+        int created_date_key FK
+        int scheduled_date_key FK
+        timestamp created_at
+        timestamp starts_at
+        timestamp ends_at
+        timestamp status_changed_at
+        timestamp updated_at
+        string status
+        int duration_minutes
+        double lead_hours
+        string rescheduled_from_id
+        string rescheduled_to_id
+        bigint source_version
+        string batch_id FK
+        timestamp loaded_at
+        string scheduled_month "PARTICIÓN"
+    }
+    dim_clinic {
+        string clinic_key PK "SHA-256"
+        string clinic_id
+        string identifier
+        string name
+        string time_zone
+        boolean is_active
+    }
+    dim_service {
+        string service_key PK "SHA-256"
+        string clinic_id
+        string service_id
+        string specialty_id
+        string name
+        string specialty_name
+        int duration_minutes
+        boolean is_active
+    }
+    dim_professional {
+        string professional_key PK "SHA-256"
+        string clinic_id
+        string professional_id
+        string full_name
+        boolean is_active
+        string_array specialty_ids
+        timestamp valid_from
+        timestamp valid_to
+        boolean is_current
+    }
+    dim_date {
+        int date_key PK "yyyyMMdd"
+        date calendar_date
+        int calendar_year
+        int calendar_month
+    }
+    quarantine_appointment {
+        string batch_id FK
+        string clinic_id
+        string appointment_id
+        bigint source_version
+        bigint change_seq
+        string reason
+        string record
+        timestamp rejected_at
+    }
+    etl_run {
+        string run_id PK
+        string dag_id
+        string mode
+        string batch_id
+        int attempt_number
+        string status
+        timestamp started_at
+        timestamp finished_at
+        double duration_seconds
+        bigint window_after
+        bigint window_cut
+        string date_range_start
+        string date_range_end
+        bigint rows_extracted
+        bigint rows_loaded
+        string error_message
+    }
+```
+
+Las tablas Hive/Parquet no exigen llaves primarias ni foráneas físicas; `PK` y `FK` indican claves dimensionales lógicas.
+
 | Tabla | Granularidad | Notas |
 | --- | --- | --- |
 | `fact_appointment` | Una fila por cita, en su última versión | Snapshot acumulativo: estado, fechas, duración, anticipación, enlaces de reprogramación, `source_version`, `batch_id`. Particionada por `scheduled_month`, el mes local de la cita en su clínica |

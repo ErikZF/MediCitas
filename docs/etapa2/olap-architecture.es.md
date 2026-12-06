@@ -9,8 +9,9 @@ través de Spark Thrift Server.
 
 ```mermaid
 flowchart LR
-    subgraph stage1["private_net · Etapa 1"]
-        api["edge-gateway y servicios"]
+    subgraph stage1["private_net · Etapa 1 (OLTP)"]
+        direction TB
+        api("Servicios OLTP")
         app[("appointments_db")]
         cli[("clinics_db")]
         usr[("users_db")]
@@ -18,28 +19,60 @@ flowchart LR
         api --> cli
         api --> usr
     end
-    subgraph stage2["olap_net · Etapa 2"]
-        airflow["Airflow 3.4 + PySpark 3.5.10"]
-        raw[/"zona cruda: Parquet + manifiesto"/]
-        wh[/"warehouse: Parquet por scheduled_month"/]
-        hms["Hive Metastore 3.1.3"]
-        meta[("db_olap_meta")]
-        thrift["Spark Thrift Server 3.5.10"]
-        superset["Superset 6.1.0"]
+
+    subgraph stage2["olap_net · Etapa 2 (OLAP)"]
+        airflow[["Airflow + PySpark<br/>(Pipeline ETL)"]]
+
+        subgraph vol["Almacenamiento compartido"]
+            raw[("Zona cruda<br/>(Parquet)")]
+            wh[("Warehouse<br/>(Esquema estrella)")]
+        end
+
+        subgraph cat["Catálogo y metadatos"]
+            hms("Hive Metastore")
+            meta[("BD de metadatos<br/>(PostgreSQL)")]
+            hms <-->|"catálogo"| meta
+        end
+
+        thrift("Spark Thrift Server")
+        superset("Apache Superset")
+        viewer(["Usuario de clínica (RLS)"])
+
+        airflow <-->|"extrae y lee"| raw
+        airflow ==>|"publicación atómica"| wh
+        airflow -.->|"registra particiones"| hms
+        airflow <-.->|"checkpoints y corridas"| meta
+        wh ==>|"lee Parquet"| thrift
+        hms <-.->|"consulta esquema"| thrift
+        thrift ==>|"Spark SQL"| superset
+        meta <-.->|"dashboards y RLS"| superset
+        superset ==> viewer
     end
-    app -->|"olap_reader, solo lectura"| airflow
-    cli -->|"olap_reader, solo lectura"| airflow
-    usr -->|"olap_reader, solo lectura"| airflow
-    airflow --> raw
-    raw --> airflow
-    airflow --> wh
-    airflow --> hms
-    hms --> meta
-    thrift --> hms
-    thrift --> wh
-    superset --> thrift
-    superset --> meta
-    viewer(["cuenta de clínica"]) --> superset
+
+    app ==>|"ETL solo lectura"| airflow
+    cli ==>|"ETL solo lectura"| airflow
+    usr ==>|"ETL solo lectura"| airflow
+
+    linkStyle default stroke:#3b82f6,stroke-width:2px
+
+    style stage1 fill:none,stroke:#94a3b8,stroke-width:1.5px
+    style stage2 fill:none,stroke:#0d9488,stroke-width:1.5px
+    style vol fill:none,stroke:#d97706,stroke-width:1px
+    style cat fill:none,stroke:#16a34a,stroke-width:1px
+
+    classDef actor fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+    classDef svc fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+    classDef db fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+    classDef etl fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#042f2e
+    classDef storage fill:#fef3c7,stroke:#b45309,stroke-width:1.5px,color:#451a03
+    classDef bi fill:#e0e7ff,stroke:#4338ca,stroke-width:1.5px,color:#1e1b4b
+
+    class viewer actor
+    class api svc
+    class app,cli,usr,meta db
+    class airflow,hms,thrift etl
+    class raw,wh storage
+    class superset bi
 ```
 
 ## Componentes

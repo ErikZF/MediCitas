@@ -6,6 +6,90 @@
 
 Multi-tenant SaaS platform for medical appointments (semester project: Stage 1 · OLTP and Stage 2 · OLAP), built as Node.js + TypeScript microservices.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    client(["API client"]) ===>|"HTTP + Bearer JWT"| gw(["edge-gateway :3000"])
+    client -.->|"JWT"| kc("Keycloak :8080")
+
+    subgraph oltp["Stage 1 · OLTP (private_net)"]
+        clinics("clinics-service") --> cdb[("clinics_db · PG 18")]
+        users("users-service") --> udb[("users_db · PG 18")]
+        appt("appointments-service")
+        subgraph appt_data["Appointments data & cache"]
+            direction LR
+            adb[("appointments_db · PG 18")]
+            redis[("Redis :6379")]
+        end
+        appt --> adb
+        appt --> redis
+        audit("audit-service + relay") --> ldb[("logs_db · PG 18")]
+    end
+
+    gw --> clinics
+    gw --> users
+    gw ==> appt
+    gw --> audit
+
+    subgraph olap["Stage 2 · OLAP (olap_net)"]
+        airflow[["Airflow 3.4 + PySpark 3.5.10<br/>:8081"]]
+
+        subgraph vol["Shared volume · /data/medicitas"]
+            raw[("Raw zone<br/>Parquet + manifest")]
+            wh[("Warehouse<br/>Parquet · scheduled_month")]
+        end
+
+        subgraph cat["Catalog & metadata"]
+            hms("Hive Metastore 3.1.3")
+            meta[("db_olap_meta · PG 16")]
+        end
+
+        thrift("Spark Thrift Server :10000")
+        superset("Superset 6.1.0 :8088")
+        viewer(["Clinic account · RLS"])
+
+        airflow <-->|"extract & read"| raw
+        airflow ==>|"publish"| wh
+        airflow -.->|"register"| hms
+        airflow -.->|"checkpoints"| meta
+        wh ==> thrift
+        hms -.-> thrift
+        hms -.-> meta
+        thrift ==>|"Spark SQL"| superset
+        meta -.-> superset
+        superset ==> viewer
+    end
+
+    cdb ==>|"olap_reader · read-only"| airflow
+    udb ==>|"olap_reader · read-only"| airflow
+    adb ==>|"olap_reader · read-only"| airflow
+
+    classDef actor fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+    classDef auth fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#1e1b4b
+    classDef gateway fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a
+    classDef svc fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+    classDef db fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+    classDef cache fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+    classDef auditdb fill:#fae8ff,stroke:#a21caf,stroke-width:1.5px,color:#4a044e
+    classDef etl fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#042f2e
+    classDef storage fill:#fef3c7,stroke:#b45309,stroke-width:1.5px,color:#451a03
+    classDef bi fill:#e0e7ff,stroke:#4338ca,stroke-width:1.5px,color:#1e1b4b
+
+    class client,viewer actor
+    class kc auth
+    class gw gateway
+    class clinics,users,appt,audit svc
+    class cdb,udb,adb,meta db
+    class redis cache
+    class ldb auditdb
+    class airflow,hms,thrift etl
+    class raw,wh storage
+    class superset bi
+```
+
+Detailed breakdowns: [Stage 1 · OLTP architecture](docs/etapa1/oltp-architecture.md) · [Stage 2 · OLAP architecture](docs/etapa2/olap-architecture.md).
+
 ## Layout
 
 ```

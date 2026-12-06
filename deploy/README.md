@@ -19,23 +19,56 @@ exceptions for schedules, assignments and patient history; see the [API](../docs
 
 ```mermaid
 flowchart LR
-  Client["Client (localhost:3000 / :8080)"] -->|"NodePort 30080 / Ingress"| Gateway["edge-gateway (:3000)"]
-  Client -->|"NodePort 30880 / Ingress"| Keycloak["keycloak (:8080, mgmt :9000)"]
+  Client(["Client<br/>:3000 / :8080"])
 
-  Gateway -->|"/clinics, /clinic, /services, /specialties"| Clinics["clinics-service (:3001)"]
-  Gateway -->|"/professionals, /patients, /users"| Users["users-service (:3002)"]
-  Gateway -->|"/appointments, /availability, /agenda, ..."| Appts["appointments-service (:3003)"]
-  Gateway -->|"/audit"| Audit["audit-service (:3004)"]
+  subgraph auth["Auth · Identity"]
+    Keycloak("keycloak<br/>:8080 · mgmt :9000") -.->|"seeded by"| SeedJob[["keycloak-seed Job<br/>one-shot"]]
+  end
 
-  Clinics --> DBClinics[("db-clinics (PG 18)")]
-  Users --> DBUsers[("db-users (PG 18)")]
-  Users -.->|"Admin API"| Keycloak
-  Appts --> DBAppts[("db-appointments (PG 18)")]
-  Appts --> Redis[("redis (AOF Cache)")]
-  Audit --> DBLogs[("db-logs (PG 18)")]
-
-  SeedJob["keycloak-seed Job"] -.->|"One-shot setup"| Keycloak
+  Gateway(["edge-gateway :3000"])
+  Client -.->|"NodePort 30880"| Keycloak
+  Client ===>|"NodePort 30080"| Gateway
   Keycloak -.->|"JWKS / OIDC"| Gateway
+
+  subgraph cluster["Cluster · medicitas namespace"]
+    Users("users-service :3002") --> DBUsers[("db-users · PG 18")]
+    Clinics("clinics-service :3001") --> DBClinics[("db-clinics · PG 18")]
+
+    Appts("appointments-service :3003")
+    subgraph appts_data["Appointments data & cache"]
+      direction LR
+      DBAppts[("db-appointments · PG 18")]
+      Redis[("redis · AOF Cache")]
+    end
+    Appts ==> DBAppts
+    Appts --> Redis
+
+    Audit("audit-service :3004") --> DBLogs[("db-logs · PG 18")]
+  end
+
+  Gateway -->|"/users/*, /patients/*"| Users
+  Gateway -->|"/clinics/*, /services/*"| Clinics
+  Gateway ==>|"/appointments/*, /agenda"| Appts
+  Gateway -->|"/audit"| Audit
+  Users -.->|"Admin API"| Keycloak
+
+  classDef actor fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  classDef gateway fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a
+  classDef auth fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#1e1b4b
+  classDef svc fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+  classDef db fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef cache fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef auditdb fill:#fae8ff,stroke:#a21caf,stroke-width:1.5px,color:#4a044e
+  classDef etl fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#042f2e
+
+  class Client actor
+  class Gateway gateway
+  class Keycloak auth
+  class Clinics,Users,Appts,Audit svc
+  class DBClinics,DBUsers,DBAppts db
+  class Redis cache
+  class DBLogs auditdb
+  class SeedJob etl
 ```
 
 ## Directory Layout

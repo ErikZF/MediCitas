@@ -9,44 +9,50 @@ MediCitas usa GitHub Actions para CI. `main` contiene solo `ci.yml`; no hay
 
 ## 1. Arquitectura del Pipeline
 
-El diagrama siguiente es histórico y se conserva sin cambios. Su rama CD, el
-disparador por tags y las dependencias secuenciales no describen el workflow
-actual. La sección 2 detalla los jobs y sus dependencias actuales.
+El diagrama refleja [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): `quality` habilita cuatro jobs en paralelo (`unit-tests`, `integration-tests`, `e2e-compose` y `docker-build`). No existe workflow `cd.yml`.
 
 ```mermaid
 flowchart TD
-    subgraph Eventos["Disparadores"]
-        PR["Pull Request hacia main"]
-        PushMain["Push a main / tags"]
+    subgraph Triggers["Disparadores de GitHub Actions"]
+        PR(["Pull Request (main)"])
+        Push(["Push (main / feat / fix)"])
     end
 
-    subgraph CI["Pipeline de CI (.github/workflows/ci.yml)"]
-        direction TB
-        Quality["Job: Typecheck & Quality\n(npm run typecheck)"]
-        UnitTest["Job: Unit Tests\n(npm test)"]
-        
-        subgraph PostgresService["Contenedor de Servicio PostgreSQL"]
-            PG["postgres:18-alpine\n(healthcheck activo)"]
-        end
-        
-        IntegTest["Job: DB Integration & Concurrency\n(npm run test:all -- --external --no-e2e)\n- todas las suites de los workspaces\n- RLS, ciclo de vida, caché, bitácora\n- carreras (I1, I2, I3)"]
-        E2E["Job: End-to-end contra Docker Compose\n(cp .env.example .env; npm run test:e2e)"]
-        DockerBuild["Job: Docker Build Validation\nMatriz: 5 microservicios\n(edge-gateway, clinics, users, appointments, audit)"]
+    Quality["quality<br/>Compilación, Typecheck y Semillas"]
 
-        Quality --> UnitTest
-        UnitTest --> IntegTest
-        Quality --> E2E
-        IntegTest --> DockerBuild
+    Unit["unit-tests<br/>Pruebas Unitarias"]
+    Integ["integration-tests<br/>BD, RLS, Caché y Carreras"]
+    E2E["e2e-compose<br/>Recorrido Completo Compose"]
+    Docker["docker-build<br/>Matriz de 5 Imágenes"]
+
+    subgraph Services["Contenedores de servicio"]
+        PG[("PostgreSQL 18")]
+        Redis[("Redis 7")]
     end
 
-    subgraph CD["Pipeline de CD (.github/workflows/cd.yml)"]
-        direction TB
-        Publish["Job: Build & Push a GHCR\nghcr.io/<owner>/medicitas-<service>\nTags: :latest, :sha-<commit>, :semver"]
-    end
+    PR ==> Quality
+    Push ==> Quality
+    Quality ==> Unit
+    Quality ==> Integ
+    Quality ==> E2E
+    Quality ==> Docker
+    PG -.-> Integ
+    Redis -.-> Integ
 
-    PR --> CI
-    PushMain --> CI
-    PushMain --> CD
+    linkStyle default stroke:#3b82f6,stroke-width:2px
+
+    style Triggers fill:none,stroke:#94a3b8,stroke-width:1.5px
+    style Services fill:none,stroke:#16a34a,stroke-width:1px
+
+    classDef actor fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+    classDef job fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#042f2e
+    classDef db fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+    classDef cache fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+
+    class PR,Push actor
+    class Quality,Unit,Integ,E2E,Docker job
+    class PG db
+    class Redis cache
 ```
 
 ---

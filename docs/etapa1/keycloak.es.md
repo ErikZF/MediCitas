@@ -11,43 +11,26 @@ este repositorio no implementa una aplicación frontend.
 ## 1. Vista general de la arquitectura
 
 ```mermaid
-flowchart TD
-    subgraph IAM["Keycloak 26 (puerto 8080)"]
-        Realm["Realm: Sistema_Clinico"]
-        ClientPublic["Client: Medi_Citas (público, PKCE)"]
-        ClientTest["Client: integration-tests (Direct Grant)"]
-        Mappers["Protocol mappers (clinic_id, app_user_id, professional_id, role)"]
-        Realm --> ClientPublic
-        Realm --> ClientTest
-        ClientPublic --> Mappers
-        ClientTest --> Mappers
-    end
+%%{init: {'themeVariables': {'signalColor': '#3b82f6', 'actorLineColor': '#64748b'}}}%%
+sequenceDiagram
+    autonumber
+    actor Client as Aplicación Cliente
+    participant KC as Keycloak 26 (OIDC)
+    participant GW as edge-gateway
+    participant Svc as Servicio de Dominio
+    participant DB as PostgreSQL 18
 
-    subgraph Gateway["Edge Gateway (puerto 3000)"]
-        Proxy["Proxy inverso / reenvío de rutas"]
-    end
-
-    subgraph Services["Microservicios de dominio"]
-        AuthMiddleware["@medicitas/auth (requireTenantContext / requireToken)"]
-        ApptSvc["appointments-service"]
-        ClinicsSvc["clinics-service"]
-        UsersSvc["users-service"]
-        AuditSvc["audit-service"]
-    end
-
-    subgraph Data["PostgreSQL 18 (Row-Level Security)"]
-        TenantTx["withTenantTx(db, ctx, tx)"]
-        RLS["app_set_session_context + SET LOCAL ROLE"]
-    end
-
-    Frontend["Aplicación frontend"] -->|"1. OIDC Authorization Code + PKCE"| ClientPublic
-    Frontend -->|"2. Bearer <access token JWT>"| Gateway
-    Gateway -->|"3. Reenvío con el header Authorization"| Services
-    Services --> AuthMiddleware
-    AuthMiddleware -->|"4. Valida la firma RS256 con el JWKS"| Realm
-    AuthMiddleware -->|"5. Extrae los claims a TenantContext"| TenantTx
-    TenantTx -->|"6. Impone el aislamiento por clínica"| RLS
+    Client->>KC: Autenticar (PKCE / Direct Grant)
+    KC-->>Client: JWT firmado (identidad, clínica y rol)
+    Client->>GW: Petición API + Bearer JWT
+    GW->>Svc: Reenviar token Bearer
+    Svc->>KC: Obtener llaves públicas JWKS (con caché)
+    Svc->>Svc: Verificar JWT y claims de tenant
+    Svc->>DB: Fijar contexto de clínica y rol transaccional
+    DB-->>Svc: Resultados aislados por clínica (RLS)
 ```
+
+El realm `Sistema_Clinico` define dos clientes OIDC (`Medi_Citas` público PKCE e `integration-tests` Direct Grant) y protocol mappers para `clinic_id`, `app_user_id`, `professional_id` y `role`. Los cuatro servicios de dominio (`clinics-service`, `users-service`, `appointments-service`, `audit-service`) ejecutan `@medicitas/auth` (`requireToken` / `requireTenantContext`) de forma independiente.
 
 ---
 
