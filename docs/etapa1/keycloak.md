@@ -11,43 +11,26 @@ is implemented in this repository.
 ## 1. Architectural Overview
 
 ```mermaid
-flowchart TD
-    subgraph IAM["Keycloak 26 (Port 8080)"]
-        Realm["Realm: Sistema_Clinico"]
-        ClientPublic["Client: Medi_Citas (Public PKCE)"]
-        ClientTest["Client: integration-tests (Direct Grant)"]
-        Mappers["Protocol Mappers (clinic_id, app_user_id, professional_id, role)"]
-        Realm --> ClientPublic
-        Realm --> ClientTest
-        ClientPublic --> Mappers
-        ClientTest --> Mappers
-    end
+%%{init: {'themeVariables': {'signalColor': '#3b82f6', 'actorLineColor': '#64748b'}}}%%
+sequenceDiagram
+    autonumber
+    actor Client as Client App
+    participant KC as Keycloak 26 (OIDC)
+    participant GW as edge-gateway
+    participant Svc as Domain Service
+    participant DB as PostgreSQL 18
 
-    subgraph Gateway["Edge Gateway (Port 3000)"]
-        Proxy["Reverse Proxy / Route Forwarding"]
-    end
-
-    subgraph Services["Domain Microservices"]
-        AuthMiddleware["@medicitas/auth (requireTenantContext / requireToken)"]
-        ApptSvc["appointments-service"]
-        ClinicsSvc["clinics-service"]
-        UsersSvc["users-service"]
-        AuditSvc["audit-service"]
-    end
-
-    subgraph Data["PostgreSQL 18 (Row-Level Security)"]
-        TenantTx["withTenantTx(db, ctx, tx)"]
-        RLS["app_set_session_context + SET LOCAL ROLE"]
-    end
-
-    Frontend["Frontend App"] -->|"1. OIDC Authorization Code + PKCE"| ClientPublic
-    Frontend -->|"2. Bearer <JWT Access Token>"| Gateway
-    Gateway -->|"3. Forward with Authorization header"| Services
-    Services --> AuthMiddleware
-    AuthMiddleware -->|"4. Validate RS256 signature via JWKS"| Realm
-    AuthMiddleware -->|"5. Extract claims into TenantContext"| TenantTx
-    TenantTx -->|"6. Enforce clinic isolation"| RLS
+    Client->>KC: Authenticate (PKCE / Direct Grant)
+    KC-->>Client: Signed JWT (identity, clinic & role claims)
+    Client->>GW: API request + Bearer JWT
+    GW->>Svc: Forward Bearer token
+    Svc->>KC: Fetch JWKS public keys (cached)
+    Svc->>Svc: Verify JWT & tenant claims
+    Svc->>DB: Set transaction clinic context & DB role
+    DB-->>Svc: Clinic-isolated query results (RLS)
 ```
+
+Keycloak realm `Sistema_Clinico` defines two OIDC clients (`Medi_Citas` with public PKCE and `integration-tests` with Direct Grant) plus protocol mappers for `clinic_id`, `app_user_id`, `professional_id`, and `role`. All four domain services (`clinics-service`, `users-service`, `appointments-service`, `audit-service`) run `@medicitas/auth` (`requireToken` / `requireTenantContext`) independently.
 
 ---
 

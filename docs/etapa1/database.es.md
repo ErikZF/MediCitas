@@ -13,58 +13,75 @@ explica los pasos hasta 3FN y las redundancias conservadas en el modelo físico.
 ## 1. Distribución de dominios y tablas
 
 ```mermaid
-flowchart TD
-    subgraph ClinicsService["Base de clinics (puerto 5436)"]
-        clinic[clinic]
-        specialty[specialty]
-        service[service]
+flowchart LR
+    subgraph ClinicsDB["clinics_db · Puerto 5436"]
+        direction TB
+        clinic["<b>clinic</b><br/>PK: clinic_id<br/>UK: identifier"]
+        specialty["<b>specialty</b><br/>PK: specialty_id<br/>UK: name"]
+        service["<b>service</b><br/>PK: (clinic_id, service_id)<br/>FK: clinic_id, specialty_id"]
         clinic --> service
         specialty --> service
     end
 
-    subgraph UsersService["Base de users (puerto 5434)"]
-        role[role]
-        app_user[app_user]
-        professional[professional]
-        prof_spec[professional_specialty]
-        patient[patient]
+    subgraph UsersDB["users_db · Puerto 5434"]
+        direction TB
+        role["<b>role</b><br/>PK: role_code"]
+        app_user["<b>app_user</b><br/>PK: app_user_id<br/>FK: role_code<br/>LR: clinic_id"]
+        professional["<b>professional</b><br/>PK: (clinic_id, professional_id)<br/>FK: app_user_id"]
+        prof_spec["<b>professional_specialty</b><br/>PK: (clinic_id, professional_id, specialty_id)<br/>FK: (clinic_id, professional_id)"]
+        prof_hist["<b>professional_history</b><br/>PK: history_id (SCD2)"]
+        patient["<b>patient</b><br/>PK: (clinic_id, patient_id)<br/>UK: (clinic_id, identification)"]
+        u_outbox["<b>outbox</b><br/>PK: (clinic_id, event_id)"]
         role --> app_user
         app_user --> professional
         professional --> prof_spec
+        professional -.-> prof_hist
     end
 
-    subgraph AppointmentsService["Base de appointments (puerto 5433)"]
-        working_hours[working_hours]
-        schedule_block[schedule_block]
-        prof_serv[professional_service]
-        appointment[appointment]
-        clinical_note[clinical_note]
+    subgraph ApptDB["appointments_db · Puerto 5433"]
+        direction TB
+        working_hours["<b>working_hours</b><br/>PK: (clinic_id, working_hours_id)<br/>LR: professional_id"]
+        schedule_block["<b>schedule_block</b><br/>PK: (clinic_id, schedule_block_id)<br/>LR: professional_id"]
+        prof_serv["<b>professional_service</b><br/>PK: (clinic_id, professional_id, service_id)<br/>LR: professional_id, service_id"]
+        appointment["<b>appointment</b><br/>PK: (clinic_id, appointment_id)<br/>FK: rescheduled_from_id"]
+        clinical_note["<b>clinical_note</b><br/>PK: (clinic_id, clinical_note_id)<br/>FK: (clinic_id, appointment_id)"]
+        a_outbox["<b>outbox</b><br/>PK: (clinic_id, event_id)"]
+        idempotency["<b>idempotency_keys</b><br/>PK: (clinic_id, key)"]
         appointment --> clinical_note
     end
 
-    subgraph LogsService["Base de logs (puerto 5435)"]
-        audit_log[audit_log]
+    subgraph LogsDB["logs_db · Puerto 5435"]
+        direction TB
+        audit_log["<b>audit_log</b><br/>PK: (clinic_id, audit_log_id)<br/>LR: clinic_id, app_user_id, patient_id<br/><i>solo inserción</i>"]
     end
 
-    %% Referencias lógicas
-    app_user -.->|clinic_id lógico| clinic
-    professional -.->|clinic_id lógico| clinic
-    prof_spec -.->|specialty_id lógico| specialty
-    patient -.->|clinic_id lógico| clinic
+    %% Referencias lógicas entre bases (se omite clinic_id -> clinic por tabla)
+    LogsDB -.->|"app_user_id, patient_id"| UsersDB
+    LogsDB -.->|"clinic_id"| ClinicsDB
+    ApptDB -.->|"patient_id, professional_id"| UsersDB
+    ApptDB -.->|"clinic_id, service_id"| ClinicsDB
+    UsersDB -.->|"clinic_id, specialty_id"| ClinicsDB
 
-    working_hours -.->|professional_id lógico| professional
-    schedule_block -.->|professional_id lógico| professional
-    prof_serv -.->|professional_id lógico| professional
-    prof_serv -.->|service_id lógico| service
-    appointment -.->|clinic_id lógico| clinic
-    appointment -.->|professional_id lógico| professional
-    appointment -.->|patient_id lógico| patient
-    appointment -.->|service_id lógico| service
+    linkStyle default stroke:#64748b,stroke-width:2px
+    linkStyle 7,8,9,10,11 stroke:#3b82f6,stroke-width:2px,stroke-dasharray:6 4
 
-    audit_log -.->|clinic_id lógico| clinic
-    audit_log -.->|app_user_id lógico| app_user
-    audit_log -.->|patient_id lógico| patient
+    style ClinicsDB fill:none,stroke:#16a34a,stroke-width:2px
+    style UsersDB fill:none,stroke:#2563eb,stroke-width:2px
+    style ApptDB fill:none,stroke:#d97706,stroke-width:2px
+    style LogsDB fill:none,stroke:#9333ea,stroke-width:2px
+
+    classDef clinicTbl fill:#dcfce7,stroke:#15803d,stroke-width:1px,color:#052e16
+    classDef userTbl fill:#dbeafe,stroke:#1d4ed8,stroke-width:1px,color:#1e3a8a
+    classDef apptTbl fill:#fef3c7,stroke:#b45309,stroke-width:1px,color:#78350f
+    classDef logTbl fill:#f3e8ff,stroke:#7e22ce,stroke-width:1px,color:#581c87
+
+    class clinic,specialty,service clinicTbl
+    class role,app_user,professional,prof_spec,prof_hist,patient,u_outbox userTbl
+    class working_hours,schedule_block,prof_serv,appointment,clinical_note,a_outbox,idempotency apptTbl
+    class audit_log logTbl
 ```
+
+Las líneas continuas dentro de una base son llaves foráneas (`FK`) exigidas por el motor; las líneas punteadas son referencias lógicas (`LR`) validadas entre servicios. Los diagramas por base en la [sección 2](#2-detalle-de-cada-base) muestran todas las columnas y cardinalidades.
 
 ### Diagrama entidad-relación
 
@@ -99,6 +116,36 @@ otra vez cada página como PNG.
   - `specialty`: catálogo global de especialidades médicas (Cardiología, Pediatría, etc.).
   - `service`: catálogo de servicios de salud por clínica, con su duración en minutos y su especialidad.
 
+```mermaid
+%%{init: {'themeVariables': {'lineColor': '#3b82f6'}}}%%
+erDiagram
+    direction LR
+    clinic ||--o{ service : "ofrece"
+    specialty ||--o{ service : "agrupa"
+
+    clinic {
+        uuid clinic_id PK "uuidv7()"
+        varchar identifier UK "único"
+        varchar name
+        text time_zone "IANA"
+        boolean is_active
+        uuid bootstrap_admin_id "LR -> app_user"
+        varchar bootstrap_username
+    }
+    specialty {
+        uuid specialty_id PK "uuidv7()"
+        varchar name UK "único"
+    }
+    service {
+        uuid clinic_id PK,FK
+        uuid service_id PK "uuidv7()"
+        uuid specialty_id FK
+        varchar name UK "por clínica"
+        int duration_minutes "> 0"
+        boolean is_active
+    }
+```
+
 ### 2. Base de users (`users_db`)
 - **Contenedor:** `postgre_users_MediCitas`
 - **Puerto externo por defecto:** `5434` (interno `5432`)
@@ -109,8 +156,73 @@ otra vez cada página como PNG.
   - `app_user`: enlace entre la identidad de Keycloak (`keycloak_sub`) y el rol y la clínica del dominio.
   - `professional`: perfil del profesional de salud (médicos, terapeutas), enlazado 1:1 con un usuario de la aplicación.
   - `professional_specialty`: relación muchos a muchos (N:M) entre profesionales y especialidades.
+  - `professional_history`: historial SCD Tipo 2 de nombres, estado activo y especialidades de cada profesional (`valid_from`, `valid_to`), mantenido por triggers para el warehouse de Etapa 2 ([SCD2](../etapa2/olap-professional-scd2.es.md)).
   - `patient`: registro de pacientes por clínica (identificación, nombre completo, fecha de nacimiento, datos de contacto).
   - `outbox`: eventos `AuditRecorded` de escrituras de contacto; la aplicación inserta y el relay de auditoría lee y marca como publicados.
+
+```mermaid
+%%{init: {'themeVariables': {'lineColor': '#3b82f6'}}}%%
+erDiagram
+    role ||--o{ app_user : "asignado a"
+    app_user ||--o| professional : "perfil"
+    professional ||--o{ professional_specialty : "tiene"
+    professional ||..o{ professional_history : "archivo SCD2"
+    patient ||..o{ outbox : "AuditRecorded"
+
+    role {
+        varchar role_code PK
+        varchar description
+    }
+    app_user {
+        uuid app_user_id PK "uuidv7()"
+        text keycloak_sub UK
+        uuid clinic_id "LR -> clinic (NULL si platform_admin)"
+        varchar role_code FK
+        boolean is_active
+        boolean is_first_admin
+    }
+    professional {
+        uuid clinic_id PK "LR -> clinic"
+        uuid professional_id PK "uuidv7()"
+        uuid app_user_id FK,UK "único por clínica"
+        varchar full_name
+        boolean is_active
+    }
+    professional_specialty {
+        uuid clinic_id PK,FK
+        uuid professional_id PK,FK "ON DELETE CASCADE"
+        uuid specialty_id PK "LR -> specialty"
+    }
+    professional_history {
+        bigint history_id PK "BIGSERIAL"
+        uuid clinic_id "LR -> clinic"
+        uuid professional_id "LR -> professional"
+        varchar full_name
+        boolean is_active
+        uuid_array specialty_ids
+        timestamptz valid_from
+        timestamptz valid_to "NULL si vigente"
+        bigint last_txid
+    }
+    patient {
+        uuid clinic_id PK "LR -> clinic"
+        uuid patient_id PK "uuidv7()"
+        varchar identification UK "por clínica"
+        varchar full_name
+        date birth_date
+        varchar phone
+        varchar email
+    }
+    outbox {
+        uuid clinic_id PK "LR -> clinic"
+        uuid event_id PK "uuidv7()"
+        uuid aggregate_id "LR -> patient"
+        varchar event_type "AuditRecorded"
+        jsonb payload
+        timestamptz created_at
+        timestamptz published_at "NULL si pendiente"
+    }
+```
 
 ### 3. Base de appointments (`appointments_db`)
 - **Contenedor:** `postgre_appointments_MediCitas`
@@ -126,6 +238,86 @@ otra vez cada página como PNG.
   - `outbox`: outbox transaccional para eventos de dominio (`AgendaChanged`, `AuditRecorded`) con un índice parcial sobre las filas pendientes (`published_at IS NULL`). Los roles de la aplicación solo pueden hacer `INSERT` en su clínica; `medicitas_relay` tiene `SELECT` y `UPDATE` sobre todas las clínicas.
   - `idempotency_keys`: esquema reservado para respuestas de idempotencia por clínica. La API no lo lee ni escribe; `Idempotency-Key` no está implementado.
 
+```mermaid
+%%{init: {'themeVariables': {'lineColor': '#3b82f6'}}}%%
+erDiagram
+    appointment ||--o| clinical_note : "nota si atendida"
+    appointment |o--o| appointment : "rescheduled_from"
+    clinical_note ||..o{ outbox : "AuditRecorded"
+
+    working_hours {
+        uuid clinic_id PK "LR -> clinic"
+        uuid working_hours_id PK "uuidv7()"
+        uuid professional_id "LR -> professional"
+        smallint weekday "0..6 (sin solape)"
+        time start_time
+        time end_time
+    }
+    schedule_block {
+        uuid clinic_id PK "LR -> clinic"
+        uuid schedule_block_id PK "uuidv7()"
+        uuid professional_id "LR -> professional"
+        timestamptz starts_at
+        timestamptz ends_at
+        varchar reason
+    }
+    professional_service {
+        uuid clinic_id PK "LR -> clinic"
+        uuid professional_id PK "LR -> professional"
+        uuid service_id PK "LR -> service"
+        uuid specialty_id "LR -> specialty"
+    }
+    appointment {
+        uuid clinic_id PK "LR -> clinic"
+        uuid appointment_id PK "uuidv7()"
+        uuid professional_id "LR -> professional"
+        uuid patient_id "LR -> patient"
+        uuid service_id "LR -> service"
+        timestamptz starts_at
+        timestamptz ends_at
+        int duration_minutes "1..1440"
+        varchar status "booked|attended|no_show|cancelled|rescheduled"
+        varchar cancel_reason
+        uuid cancelled_by "LR -> app_user"
+        uuid rescheduled_from_id FK,UK "auto-FK por clínica"
+        uuid created_by "LR -> app_user"
+        timestamptz created_at
+        timestamptz status_changed_at
+        uuid status_changed_by "LR -> app_user"
+        timestamptz updated_at
+        bigint version
+        bigint change_seq
+    }
+    clinical_note {
+        uuid clinic_id PK,FK
+        uuid clinical_note_id PK "uuidv7()"
+        uuid appointment_id FK,UK "1:1 por clínica"
+        uuid professional_id "LR -> professional"
+        varchar appointment_status "CHECK = attended"
+        text content
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    outbox {
+        uuid clinic_id PK "LR -> clinic"
+        uuid event_id PK "uuidv7()"
+        uuid aggregate_id "nota o profesional"
+        varchar event_type "AgendaChanged|AuditRecorded"
+        jsonb payload
+        timestamptz created_at
+        timestamptz published_at "NULL si pendiente"
+    }
+    idempotency_keys {
+        uuid clinic_id PK "LR -> clinic"
+        varchar key PK
+        varchar request_hash
+        smallint response_status
+        jsonb response_body
+        timestamptz created_at
+        timestamptz expires_at
+    }
+```
+
 ### 4. Base de logs (`logs_db`)
 - **Contenedor:** `postgre_logs_MediCitas`
 - **Puerto externo por defecto:** `5435` (interno `5432`)
@@ -133,6 +325,22 @@ otra vez cada página como PNG.
 - **Responsabilidad:** trazabilidad y auditoría de los accesos y cambios a registros sensibles (notas clínicas y datos de contacto de pacientes).
 - **Tablas:**
   - `audit_log`: bitácora inmutable de solo inserción (protegida a nivel del motor contra `UPDATE`, `DELETE` y `TRUNCATE`).
+
+```mermaid
+%%{init: {'themeVariables': {'lineColor': '#3b82f6'}}}%%
+erDiagram
+    direction LR
+    audit_log {
+        uuid clinic_id PK "LR -> clinic"
+        uuid audit_log_id PK "uuidv7()"
+        uuid app_user_id "LR -> app_user"
+        uuid patient_id "LR -> patient"
+        varchar action "read|create|update"
+        varchar resource "clinical_note|patient_contact"
+        uuid resource_id "id de nota o paciente"
+        timestamptz occurred_at
+    }
+```
 
 ---
 

@@ -17,26 +17,76 @@ autenticación, acceso a datos con Drizzle y utilidades HTTP.
 
 ```mermaid
 flowchart LR
-    client["Cliente de API / Postman"] -->|"obtener token"| kc["Keycloak 26.7.0"]
-    client -->|"HTTP + Bearer JWT"| gateway["edge-gateway"]
-    subgraph private["private_net · servicios y datos"]
-        clinics["clinics-service"] --> cdb[("clinics_db")]
-        users["users-service"] --> udb[("users_db")]
-        appointments["appointments-service"] --> adb[("appointments_db")]
-        appointments --> redis[("Redis · disponibilidad")]
-        audit["audit-service + relay"] --> ldb[("logs_db")]
-        appointments -->|"HTTP"| clinics
-        appointments -->|"HTTP"| users
-        clinics -->|"HTTP · primer administrador"| users
-        users -->|"HTTP · clínica / especialidades"| clinics
-        audit -.->|"outbox · AuditRecorded"| adb
-        audit -.->|"outbox · AuditRecorded"| udb
+    subgraph Entry["Entrada e identidad"]
+        direction TB
+        client(["Cliente API"])
+        kc("Keycloak 26<br/>(OIDC)")
+        gateway(["edge-gateway"])
+        client -.->|"obtener token"| kc
+        client ===>|"HTTPS + JWT"| gateway
     end
+
+    subgraph private["private_net · Etapa 1 (OLTP)"]
+        direction LR
+        subgraph Services["Microservicios"]
+            direction TB
+            clinics("clinics-service")
+            users("users-service")
+            appointments("appointments-service")
+            audit("audit-service")
+        end
+
+        subgraph Stores["Almacenes de datos"]
+            direction TB
+            cdb[("clinics_db")]
+            udb[("users_db")]
+            adb[("appointments_db")]
+            redis[("Caché Redis")]
+            ldb[("logs_db")]
+        end
+
+        clinics --> cdb
+        users --> udb
+        appointments ==> adb
+        appointments --> redis
+        audit --> ldb
+
+        users <-->|"consulta clínica"| clinics
+        appointments -->|"consulta paciente y médico"| users
+        appointments -->|"consulta servicio"| clinics
+
+        udb -.->|"outbox auditoría"| audit
+        adb -.->|"outbox auditoría"| audit
+    end
+
     gateway --> clinics
     gateway --> users
-    gateway --> appointments
+    gateway ==> appointments
     gateway --> audit
-    users -->|"Admin API"| kc
+    users -.->|"alta de usuarios"| kc
+
+    linkStyle default stroke:#3b82f6,stroke-width:2px
+
+    style Entry fill:none,stroke:#94a3b8,stroke-width:1.5px
+    style private fill:none,stroke:#64748b,stroke-width:1.5px
+    style Services fill:none,stroke:#93c5fd,stroke-width:1px
+    style Stores fill:none,stroke:#86efac,stroke-width:1px
+
+    classDef actor fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+    classDef auth fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#1e1b4b
+    classDef gateway fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a
+    classDef svc fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+    classDef db fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+    classDef cache fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+    classDef auditdb fill:#fae8ff,stroke:#a21caf,stroke-width:1.5px,color:#4a044e
+
+    class client actor
+    class kc auth
+    class gateway gateway
+    class clinics,users,appointments,audit svc
+    class cdb,udb,adb db
+    class redis cache
+    class ldb auditdb
 ```
 
 Cada servicio de dominio verifica el JWT con las claves públicas de Keycloak. El gateway
